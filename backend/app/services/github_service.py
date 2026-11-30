@@ -1,9 +1,10 @@
+import asyncio
 import base64
 from pathlib import PurePosixPath
 
 import httpx
 
-from app.core.config import get_settings
+from app.services.auth_service import github_token
 from app.schemas.schemas import PRRequest
 from app.services.groq_service import ServiceError
 
@@ -35,14 +36,16 @@ TEXT_EXTENSIONS = set(LANGUAGES) | {
 
 
 async def fetch_pull_request(url: str) -> dict:
+    from app.services.workflow_service import begin, end
+
     request = PRRequest(url=url)
     owner, repo, _, number = request.url.split("/")[3:]
     headers = {
         "Accept": "application/vnd.github+json",
         "X-GitHub-Api-Version": "2022-11-28",
     }
-    if get_settings().github_token:
-        headers["Authorization"] = "Bearer " + get_settings().github_token
+    if github_token():
+        headers["Authorization"] = "Bearer " + github_token()
     async with httpx.AsyncClient(
         base_url="https://api.github.com",
         headers=headers,
@@ -72,15 +75,21 @@ async def fetch_pull_request(url: str) -> dict:
                 ) from None
 
         prefix = f"/repos/{owner}/{repo}"
+        fetching = await asyncio.to_thread(begin, "github")
         pr = await get(f"{prefix}/pulls/{number}")
+        await asyncio.to_thread(end, "github", fetching)
+        reading = await asyncio.to_thread(begin, "files")
         source_repo = (pr.get("head", {}).get("repo") or {}).get("full_name")
         # A PR's source commit may live in a fork. Read it from that repository,
         # never silently substitute a different branch or the base repository.
         import re
+
         source_prefix = prefix
         if source_repo:
             if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", source_repo):
-                raise ServiceError("GitHub returned an unsupported source repository.", 422)
+                raise ServiceError(
+                    "GitHub returned an unsupported source repository.", 422
+                )
             source_prefix = "/repos/" + source_repo
         changed = await get(
             f"{prefix}/pulls/{number}/files", {"per_page": 100, "page": 1}
@@ -179,6 +188,15 @@ async def fetch_pull_request(url: str) -> dict:
                 )
         except (ServiceError, UnicodeError, ValueError):
             pass
+        await asyncio.to_thread(
+            end,
+            "files",
+            reading,
+            "Completed",
+            f"Read {len(files)} file(s) within review limits.",
+            None,
+            {"files_read": len(files)},
+        )
         return {
             "title": pr["title"][:250],
             "repository_id": f"{owner}/{repo}@{pr['head']['sha']}",
@@ -190,6 +208,12 @@ async def fetch_pull_request(url: str) -> dict:
             "documents": documents,
             "warnings": warnings,
             "repository": f"{owner}/{repo}",
+            "pull_request": {
+                "repository": f"{owner}/{repo}",
+                "number": int(number),
+                "commit_id": pr["head"]["sha"],
+                "base_sha": pr.get("base", {}).get("sha"),
+            },
             "source": {
                 "repository": (pr.get("head", {}).get("repo") or {}).get("full_name"),
                 "branch": pr.get("head", {}).get("ref"),
@@ -198,3 +222,159 @@ async def fetch_pull_request(url: str) -> dict:
             "changed_files": pr.get("changed_files", len(changed)),
             "reviewed_files": len(files),
         }
+
+
+class GitHubReviewClient:
+    """Fixed-host review API. No generic mutation or merge API is exposed."""
+
+    def __init__(self, repository: str, number: int):
+        import re
+
+        if (
+            not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repository)
+            or any(part in (".", "..") for part in repository.split("/"))
+            or number < 1
+        ):
+            raise ServiceError("Invalid pull request identity.", 422)
+        self.prefix = f"/repos/{repository}/pulls/{number}"
+        headers = {
+            "Accept": "application/vnd.github+json",
+            "X-GitHub-Api-Version": "2022-11-28",
+        }
+        if github_token():
+            headers["Authorization"] = "Bearer " + github_token()
+        self.client = httpx.AsyncClient(
+            base_url="https://api.github.com",
+            headers=headers,
+            timeout=25,
+            follow_redirects=False,
+        )
+
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, *args):
+        await self.client.aclose()
+
+    async def request(self, method, path, **kwargs):
+        try:
+            response = await self.client.request(method, path, **kwargs)
+        except httpx.TimeoutException:
+            raise ServiceError("GitHub review request timed out.", 504) from None
+        except httpx.HTTPError:
+            raise ServiceError("GitHub review network request failed.", 502) from None
+        status = response.status_code
+        if status == 401:
+            raise ServiceError(
+                "GitHub rejected the token. Update backend GitHub credentials.", 401
+            )
+        if status == 429 or (
+            status == 403
+            and (
+                response.headers.get("x-ratelimit-remaining") == "0"
+                or response.headers.get("retry-after")
+                or "rate limit" in response.text.lower()
+            )
+        ):
+            raise ServiceError(
+                "GitHub API rate limit reached. Wait before retrying.", 429
+            )
+        if status == 403:
+            raise ServiceError(
+                "GitHub permission denied. Pull requests write access is required on the PR repository.",
+                403,
+            )
+        if status == 404:
+            raise ServiceError(
+                "GitHub pull request is missing or inaccessible to this token.", 404
+            )
+        if status in (409, 422):
+            raise ServiceError(
+                "GitHub rejected the review or diff location. Run a fresh PR review.",
+                409,
+            )
+        if not 200 <= status < 300:
+            raise ServiceError(
+                "GitHub review service returned an unexpected response.", 502
+            )
+        try:
+            return response.json()
+        except ValueError:
+            raise ServiceError(
+                "GitHub review service returned invalid response data.", 502
+            ) from None
+
+    async def checked_files(self, proposal):
+        """Check both diff endpoints: head alone does not bind a changed base."""
+        pr = await self.request("GET", self.prefix)
+        if (
+            pr.get("head", {}).get("sha") != proposal["commit_id"]
+            or pr.get("base", {}).get("sha") != proposal["base_sha"]
+            or pr.get("state") != "open"
+        ):
+            raise ServiceError(
+                "The PR head, base or state changed. Run a new PR review.", 409
+            )
+        files = []
+        for page in range(1, 32):
+            batch = await self.request(
+                "GET", self.prefix + "/files", params={"per_page": 100, "page": page}
+            )
+            if not isinstance(batch, list):
+                raise ServiceError("GitHub returned invalid diff data.", 502)
+            files.extend(batch)
+            if len(batch) < 100:
+                break
+        else:
+            raise ServiceError("The PR diff exceeds supported pagination limits.", 422)
+        # Read again after pagination to detect a moving comparison.
+        after = await self.request("GET", self.prefix)
+        if (
+            any(
+                after.get(key, {}).get("sha") != pr.get(key, {}).get("sha")
+                for key in ("head", "base")
+            )
+            or after.get("state") != "open"
+        ):
+            raise ServiceError(
+                "The PR changed while its diff was read. Run a new review.", 409
+            )
+        return files
+
+    async def find_review(self, marker, commit_id):
+        # Marker is a recovery key, not an authorization secret. Require the
+        # token owner's review, exact commit and submitted COMMENT state too.
+        user = await self.request("GET", "/user")
+        if not isinstance(user.get("id"), int) or user["id"] < 1:
+            raise ServiceError("GitHub could not confirm the posting account.", 502)
+        for page in range(1, 101):
+            batch = await self.request(
+                "GET", self.prefix + "/reviews", params={"per_page": 100, "page": page}
+            )
+            if not isinstance(batch, list):
+                raise ServiceError("GitHub returned invalid review data.", 502)
+            for review in batch:
+                if (
+                    marker in (review.get("body") or "")
+                    and review.get("commit_id") == commit_id
+                    and review.get("state") == "COMMENTED"
+                    and review.get("user", {}).get("id") == user.get("id")
+                ):
+                    return review
+            if len(batch) < 100:
+                return None
+        raise ServiceError(
+            "Cannot finish duplicate review checks within pagination limits.", 409
+        )
+
+    async def create_review(self, proposal):
+        return await self.request(
+            "POST",
+            self.prefix + "/reviews",
+            json={
+                "commit_id": proposal["commit_id"],
+                "event": "COMMENT",
+                "body": proposal["body"],
+                "comments": proposal["comments"],
+            },
+        )

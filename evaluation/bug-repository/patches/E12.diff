@@ -1,0 +1,5 @@
+--- /dev/null
++++ b/bugs/E12.py
+@@ -0,0 +1,2 @@
++def lookup(db, name):
++    return db.execute("SELECT * FROM users WHERE name='" + name + "'")

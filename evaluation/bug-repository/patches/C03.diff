@@ -1,0 +1,5 @@
+--- /dev/null
++++ b/controls/C03.py
+@@ -0,0 +1,2 @@
++def first(items):
++    return items[0] if items else None

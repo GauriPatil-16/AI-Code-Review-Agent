@@ -24,6 +24,7 @@ from app.services.groq_service import GroqService, ServiceError
 
 
 class FixState(TypedDict, total=False):
+    run_id: str
     workflow_id: str
     snapshot: dict
     findings: list[dict]
@@ -40,7 +41,12 @@ def fetch_source(state):
         source = session.get(ReviewSource, row.review_id)
         if not review or not source:
             raise ServiceError("Review source is unavailable. Run a new review.", 409)
-        return {"snapshot": source.snapshot, "findings": review.findings, "attempt": 0}
+        return {
+            "run_id": row.review_id,
+            "snapshot": source.snapshot,
+            "findings": review.findings,
+            "attempt": 0,
+        }
 
 
 async def generate(state):
@@ -144,18 +150,45 @@ def approval(state):
 async def publish_stage(state, config, stage):
     owner = config["configurable"]["lease_owner"]
     current = await asyncio.to_thread(get_workflow, state["workflow_id"])
-    if current.status == "Pull Request Created":
+    if current.status in (
+        "Pull Request Created",
+        "GitHub Updated",
+        "Pull Request Merged",
+    ):
         return {}
     row = await asyncio.to_thread(assert_approved, state["workflow_id"], owner)
-    await asyncio.to_thread(update_workflow, row.id, status="Creating Pull Request")
+    combined = row.publish_mode == "update_and_merge"
+    direct = row.publish_mode in ("update_branch", "update_and_merge")
+    await asyncio.to_thread(
+        update_workflow,
+        row.id,
+        status="Updating GitHub" if direct else "Creating Pull Request",
+    )
     async with GitHubFixClient(row.proposal["source"]) as github:
         github.lease_owner = owner
-        url = await github.publish(row.id, stage=stage)
+        if combined:
+            pr = await github.preflight_merge(row, recovering=True)
+            if not pr.get("merged") and not row.merge_requested:
+                await github.publish_update(row.id)
+            await asyncio.to_thread(
+                update_workflow, row.id, status="Merging Pull Request"
+            )
+            url = await github.merge_approved(row.id)
+        else:
+            url = (
+                await github.publish_update(row.id)
+                if direct
+                else await github.publish(row.id, stage=stage)
+            )
     if url:
         await asyncio.to_thread(
             update_workflow,
             row.id,
-            status="Pull Request Created",
+            status="Pull Request Merged"
+            if combined
+            else "GitHub Updated"
+            if direct
+            else "Pull Request Created",
             pr_url=url,
             finished=True,
             error=None,
@@ -177,7 +210,11 @@ async def create_pull_request(state, config):
 
 def return_result(state):
     row = get_workflow(state["workflow_id"])
-    if row.status != "Pull Request Created" or not row.pr_url:
+    if (
+        row.status
+        not in ("Pull Request Created", "GitHub Updated", "Pull Request Merged")
+        or not row.pr_url
+    ):
         raise ServiceError("GitHub did not return a completed pull request.", 502)
     return {}
 
@@ -198,6 +235,8 @@ def failed(state):
 
 
 def build_fix_graph(checkpointer):
+    from app.services.workflow_service import traced
+
     graph = StateGraph(FixState)
     for name, node in [
         ("fetch_source", fetch_source),
@@ -212,7 +251,12 @@ def build_fix_graph(checkpointer):
         ("reject_changes", reject),
         ("failed_validation", failed),
     ]:
-        graph.add_node(name, node)
+        graph.add_node(
+            name,
+            traced("fixes" if name == "generate_fixes" else "fix_validation", node)
+            if name in ("generate_fixes", "validate_fixes")
+            else node,
+        )
     graph.add_edge(START, "fetch_source")
     graph.add_edge("fetch_source", "generate_fixes")
     graph.add_edge("generate_fixes", "validate_fixes")
@@ -245,7 +289,11 @@ async def execute_workflow(workflow_id, owner):
         checkpoint = await graph.aget_state(config)
         row = await asyncio.to_thread(get_workflow, workflow_id)
         if row.decision:
-            if row.status == "Pull Request Created":
+            if row.status in (
+                "Pull Request Created",
+                "GitHub Updated",
+                "Pull Request Merged",
+            ):
                 return
             if checkpoint.next not in (
                 ("human_approval",),

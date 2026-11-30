@@ -1,0 +1,1236 @@
+{
+  "recorded_at": "2026-11-30T11:04:44.219463+05:30",
+  "model": "openai/gpt-oss-120b",
+  "provider": "Groq",
+  "rows": [
+    {
+      "id": "E01",
+      "expected_count": 1,
+      "status": "completed",
+      "findings": [
+        {
+          "title": "Missing empty-list guard in mean()",
+          "severity": "medium",
+          "category": "bug",
+          "description": "The function `mean` divides by `len(xs)` without checking if `xs` is empty. When called with an empty list, it raises a ZeroDivisionError, violating the requirement to return 0 for empty input.",
+          "suggestion": "Add an early return for empty sequences before performing the division.",
+          "file": "bugs/E01.py",
+          "line": 1,
+          "source": "groq"
+        }
+      ],
+      "warnings": [
+        "Semgrep unavailable; security scan skipped. On Windows use Docker or WSL."
+      ],
+      "score": {
+        "true_positives": 0,
+        "false_positives_proxy": 1,
+        "false_negatives": 1,
+        "true_negative_controls": 0,
+        "unscored_style_findings": 0
+      },
+      "seconds": 6.562,
+      "usage": {
+        "prompt_tokens": 1035,
+        "completion_tokens": 504,
+        "total_tokens": 1539
+      },
+      "estimated_usd": 0.00045765
+    },
+    {
+      "id": "E02",
+      "expected_count": 1,
+      "status": "completed",
+      "findings": [
+        {
+          "title": "Missing empty-list handling in `first`",
+          "severity": "low",
+          "category": "bug",
+          "description": "`first(xs)` directly accesses `xs[0]` which raises an IndexError when `xs` is empty, violating the custom instruction that it must return `None` for an empty list.",
+          "suggestion": "Add a check for an empty list before accessing the first element and return `None` when the list is empty.",
+          "file": "bugs/E02.py",
+          "line": 1,
+          "source": "groq"
+        }
+      ],
+      "warnings": [
+        "Semgrep unavailable; security scan skipped. On Windows use Docker or WSL."
+      ],
+      "score": {
+        "true_positives": 0,
+        "false_positives_proxy": 1,
+        "false_negatives": 1,
+        "true_negative_controls": 0,
+        "unscored_style_findings": 0
+      },
+      "seconds": 5.297,
+      "usage": {
+        "prompt_tokens": 1024,
+        "completion_tokens": 403,
+        "total_tokens": 1427
+      },
+      "estimated_usd": 0.00039539999999999996
+    },
+    {
+      "id": "E03",
+      "expected_count": 1,
+      "status": "completed",
+      "findings": [
+        {
+          "title": "B006: Do not use mutable data structures for argument defaults",
+          "severity": "low",
+          "category": "quality",
+          "description": "Do not use mutable data structures for argument defaults",
+          "suggestion": "Replace with `None`; initialize within function",
+          "file": "bugs/E03.py",
+          "line": 1,
+          "source": "ruff"
+        },
+        {
+          "title": "Mutable default argument causes shared state across calls",
+          "severity": "low",
+          "category": "quality",
+          "description": "The function `append_item` uses a mutable list as a default value. Python evaluates default arguments only once at function definition time, so the same list instance is reused for every call that omits the `items` argument. This leads to unexpected accumulation of items across independent calls, breaking the requirement that calls without `items` be independent.",
+          "suggestion": "Change the default to `None` and create a new list inside the function when needed.",
+          "file": "bugs/E03.py",
+          "line": 1,
+          "source": "groq"
+        }
+      ],
+      "warnings": [
+        "Semgrep unavailable; security scan skipped. On Windows use Docker or WSL."
+      ],
+      "score": {
+        "true_positives": 0,
+        "false_positives_proxy": 0,
+        "false_negatives": 1,
+        "true_negative_controls": 0,
+        "unscored_style_findings": 2
+      },
+      "seconds": 6.141,
+      "usage": {
+        "prompt_tokens": 1121,
+        "completion_tokens": 538,
+        "total_tokens": 1659
+      },
+      "estimated_usd": 0.0004909500000000001
+    },
+    {
+      "id": "E04",
+      "expected_count": 1,
+      "status": "completed",
+      "findings": [
+        {
+          "title": "SIM103: Return the condition `item == x` directly",
+          "severity": "low",
+          "category": "quality",
+          "description": "Return the condition `item == x` directly",
+          "suggestion": "Replace with `return item == x`",
+          "file": "bugs/E04.py",
+          "line": 3,
+          "source": "ruff"
+        },
+        {
+          "title": "Premature return inside loop prevents full search",
+          "severity": "high",
+          "category": "bug",
+          "description": "The `return False` statement is indented inside the `for` loop, causing the function to exit after checking only the first element. As a result, the function does not examine the remaining items and returns `None` for an empty iterable, violating the requirement to search every item, including the final one.",
+          "suggestion": "Dedent the `return False` so it executes after the loop completes. Also add an explicit `return False` for the empty\u2011list case to ensure a boolean is always returned.",
+          "file": "bugs/E04.py",
+          "line": 3,
+          "source": "groq"
+        },
+        {
+          "title": "Function may return None for empty input",
+          "severity": "medium",
+          "category": "bug",
+          "description": "When `xs` is empty, the loop body never runs and the function falls off the end, implicitly returning `None` instead of `False`.",
+          "suggestion": "Ensure a `return False` is executed after the loop, which also covers the empty\u2011list scenario.",
+          "file": "bugs/E04.py",
+          "line": null,
+          "source": "groq"
+        }
+      ],
+      "warnings": [
+        "Semgrep unavailable; security scan skipped. On Windows use Docker or WSL."
+      ],
+      "score": {
+        "true_positives": 0,
+        "false_positives_proxy": 2,
+        "false_negatives": 1,
+        "true_negative_controls": 0,
+        "unscored_style_findings": 1
+      },
+      "seconds": 5.625,
+      "usage": {
+        "prompt_tokens": 1150,
+        "completion_tokens": 631,
+        "total_tokens": 1781
+      },
+      "estimated_usd": 0.0005510999999999999
+    },
+    {
+      "id": "E05",
+      "expected_count": 1,
+      "status": "completed",
+      "findings": [
+        {
+          "title": "Incorrect removal of odd numbers while iterating",
+          "severity": "high",
+          "category": "bug",
+          "description": "The function iterates over `xs` and calls `xs.remove(x)` when an odd element is found. Modifying a list during iteration causes elements to be skipped, especially when odd numbers are adjacent, resulting in an incomplete removal of odds. Additionally, `list.remove` performs a linear search, making the overall algorithm O(n^2).",
+          "suggestion": "Iterate over the original list without mutating it and construct a new list containing only even numbers, or filter the list in place using slice assignment. This eliminates skipping bugs and improves performance to O(n).",
+          "file": "bugs/E05.py",
+          "line": 1,
+          "source": "groq"
+        }
+      ],
+      "warnings": [
+        "Semgrep unavailable; security scan skipped. On Windows use Docker or WSL."
+      ],
+      "score": {
+        "true_positives": 0,
+        "false_positives_proxy": 1,
+        "false_negatives": 1,
+        "true_negative_controls": 0,
+        "unscored_style_findings": 0
+      },
+      "seconds": 5.657,
+      "usage": {
+        "prompt_tokens": 1079,
+        "completion_tokens": 614,
+        "total_tokens": 1693
+      },
+      "estimated_usd": 0.00053025
+    },
+    {
+      "id": "E06",
+      "expected_count": 1,
+      "status": "completed",
+      "findings": [
+        {
+          "title": "F632: Use `==` to compare constant literals",
+          "severity": "medium",
+          "category": "quality",
+          "description": "Use `==` to compare constant literals",
+          "suggestion": "Replace `is` with `==`",
+          "file": "bugs/E06.py",
+          "line": 2,
+          "source": "ruff"
+        },
+        {
+          "title": "Incorrect string comparison using `is`",
+          "severity": "medium",
+          "category": "bug",
+          "description": "The function `is_admin` uses the identity operator `is` to compare the `role` argument with the literal string `'admin'`. In Python, `is` checks object identity, not value equality, so the comparison may fail even when `role` equals `'admin'`. This leads to incorrect permission checks.",
+          "suggestion": "Replace the identity comparison with an equality comparison using `==`. Also consider normalizing the input (e.g., stripping whitespace, case folding) if appropriate.",
+          "file": "bugs/E06.py",
+          "line": 2,
+          "source": "groq"
+        }
+      ],
+      "warnings": [
+        "Semgrep unavailable; security scan skipped. On Windows use Docker or WSL."
+      ],
+      "score": {
+        "true_positives": 1,
+        "false_positives_proxy": 0,
+        "false_negatives": 0,
+        "true_negative_controls": 0,
+        "unscored_style_findings": 1
+      },
+      "seconds": 5.422,
+      "usage": {
+        "prompt_tokens": 1113,
+        "completion_tokens": 442,
+        "total_tokens": 1555
+      },
+      "estimated_usd": 0.00043214999999999996
+    },
+    {
+      "id": "E07",
+      "expected_count": 1,
+      "status": "completed",
+      "findings": [
+        {
+          "title": "Off\u2011by\u2011one error in list indexing",
+          "severity": "high",
+          "category": "bug",
+          "description": "The code uses xs[len(xs)] which is out of bounds because list indices are zero\u2011based. For a list of length n, the last valid index is n\u20111. This will raise an IndexError for any non\u2011empty list.",
+          "suggestion": "Replace the indexing with xs[-1] (Pythonic) or xs[len(xs) - 1] to safely access the last element. Optionally add a guard for empty lists if needed.",
+          "file": "bugs/E07.py",
+          "line": 2,
+          "source": "groq"
+        }
+      ],
+      "warnings": [
+        "Semgrep unavailable; security scan skipped. On Windows use Docker or WSL."
+      ],
+      "score": {
+        "true_positives": 1,
+        "false_positives_proxy": 0,
+        "false_negatives": 0,
+        "true_negative_controls": 0,
+        "unscored_style_findings": 0
+      },
+      "seconds": 5.343,
+      "usage": {
+        "prompt_tokens": 1031,
+        "completion_tokens": 440,
+        "total_tokens": 1471
+      },
+      "estimated_usd": 0.00041864999999999996
+    },
+    {
+      "id": "E08",
+      "expected_count": 1,
+      "status": "completed",
+      "findings": [
+        {
+          "title": "I001: Import block is un-sorted or un-formatted",
+          "severity": "low",
+          "category": "quality",
+          "description": "Import block is un-sorted or un-formatted",
+          "suggestion": "Organize imports",
+          "file": "bugs/E08.py",
+          "line": 1,
+          "source": "ruff"
+        },
+        {
+          "title": "Incorrect exception handling for JSON parsing",
+          "severity": "medium",
+          "category": "bug",
+          "description": "json.loads raises json.JSONDecodeError (a subclass of ValueError) on invalid JSON, not KeyError. The current except KeyError block never executes, causing the function to raise an exception instead of returning None as documented.",
+          "suggestion": "Catch json.JSONDecodeError (or ValueError) instead of KeyError. Optionally add a docstring and type hints for clarity.",
+          "file": "bugs/E08.py",
+          "line": 3,
+          "source": "groq"
+        }
+      ],
+      "warnings": [
+        "Semgrep unavailable; security scan skipped. On Windows use Docker or WSL."
+      ],
+      "score": {
+        "true_positives": 0,
+        "false_positives_proxy": 1,
+        "false_negatives": 1,
+        "true_negative_controls": 0,
+        "unscored_style_findings": 1
+      },
+      "seconds": 5.64,
+      "usage": {
+        "prompt_tokens": 1135,
+        "completion_tokens": 648,
+        "total_tokens": 1783
+      },
+      "estimated_usd": 0.00055905
+    },
+    {
+      "id": "E09",
+      "expected_count": 1,
+      "status": "completed",
+      "findings": [
+        {
+          "title": "Off\u2011by\u2011one error in summation loop",
+          "severity": "medium",
+          "category": "bug",
+          "description": "The function iterates with `for i in range(len(xs)-1)`, which stops before the last index. As a result, the final element of the input list is never added to the total, producing an incorrect sum for any non\u2011empty list.",
+          "suggestion": "Iterate over the full range or, better, iterate directly over the elements. Replace the loop with `for i in range(len(xs)):` or `for x in xs:` and add each element to the result.",
+          "file": "bugs/E09.py",
+          "line": 3,
+          "source": "groq"
+        }
+      ],
+      "warnings": [
+        "Semgrep unavailable; security scan skipped. On Windows use Docker or WSL."
+      ],
+      "score": {
+        "true_positives": 1,
+        "false_positives_proxy": 0,
+        "false_negatives": 0,
+        "true_negative_controls": 0,
+        "unscored_style_findings": 0
+      },
+      "seconds": 6.172,
+      "usage": {
+        "prompt_tokens": 1075,
+        "completion_tokens": 490,
+        "total_tokens": 1565
+      },
+      "estimated_usd": 0.00045525
+    },
+    {
+      "id": "E10",
+      "expected_count": 1,
+      "status": "completed",
+      "findings": [
+        {
+          "title": "F821: Undefined name `total`",
+          "severity": "medium",
+          "category": "quality",
+          "description": "Undefined name `total`",
+          "suggestion": "Resolve the reported lint issue and rerun Ruff.",
+          "file": "bugs/E10.py",
+          "line": 3,
+          "source": "ruff"
+        },
+        {
+          "title": "Undefined variable `total` and missing initialization",
+          "severity": "medium",
+          "category": "bug",
+          "description": "`total` is referenced before assignment, leading to a NameError at runtime. Without initializing `total`, the function also cannot correctly handle empty input, as it would return an uninitialized variable.",
+          "suggestion": "Initialize `total` to 0 before the loop. This also makes the function return 0 when `values` is empty.",
+          "file": "bugs/E10.py",
+          "line": 2,
+          "source": "groq"
+        }
+      ],
+      "warnings": [
+        "Semgrep unavailable; security scan skipped. On Windows use Docker or WSL."
+      ],
+      "score": {
+        "true_positives": 0,
+        "false_positives_proxy": 1,
+        "false_negatives": 1,
+        "true_negative_controls": 0,
+        "unscored_style_findings": 1
+      },
+      "seconds": 4.937,
+      "usage": {
+        "prompt_tokens": 1123,
+        "completion_tokens": 400,
+        "total_tokens": 1523
+      },
+      "estimated_usd": 0.00040845
+    },
+    {
+      "id": "E11",
+      "expected_count": 1,
+      "status": "completed",
+      "findings": [
+        {
+          "title": "Hard\u2011coded plaintext password",
+          "severity": "critical",
+          "category": "security",
+          "description": "The function `login` directly compares the supplied password to the literal string `'admin123'`. This exposes the credential in source code, allows anyone who can view the repository to authenticate, and provides no protection against brute\u2011force attacks or credential leakage.",
+          "suggestion": "Remove the hard\u2011coded password. Store a salted hash of the password in a secure location (e.g., environment variable, secret manager) and compare the hash using a constant\u2011time algorithm. Consider integrating with a proper authentication framework and adding rate limiting.",
+          "file": "bugs/E11.py",
+          "line": 1,
+          "source": "groq"
+        }
+      ],
+      "warnings": [
+        "Semgrep unavailable; security scan skipped. On Windows use Docker or WSL."
+      ],
+      "score": {
+        "true_positives": 0,
+        "false_positives_proxy": 1,
+        "false_negatives": 1,
+        "true_negative_controls": 0,
+        "unscored_style_findings": 0
+      },
+      "seconds": 6.406,
+      "usage": {
+        "prompt_tokens": 1036,
+        "completion_tokens": 837,
+        "total_tokens": 1873
+      },
+      "estimated_usd": 0.0006576
+    },
+    {
+      "id": "E12",
+      "expected_count": 1,
+      "prior_attempts": [
+        {
+          "id": "E12",
+          "expected_count": 1,
+          "status": "failed",
+          "error_type": "ServiceError",
+          "http_status": 429,
+          "seconds": 4.265,
+          "usage": {},
+          "estimated_usd": null
+        }
+      ],
+      "status": "completed",
+      "findings": [
+        {
+          "title": "SQL injection risk due to string concatenation",
+          "severity": "high",
+          "category": "security",
+          "description": "The function `lookup` builds an SQL statement by directly concatenating the untrusted `name` parameter into the query string. An attacker can inject arbitrary SQL via the `name` HTTP input, leading to data leakage, modification, or execution of unintended commands.",
+          "suggestion": "Replace string concatenation with a parameterized query supported by the database driver. This ensures the input is properly escaped and treated as data, not code.",
+          "file": "bugs/E12.py",
+          "line": 2,
+          "source": "groq"
+        }
+      ],
+      "warnings": [
+        "Ruff unavailable; Python lint scan skipped.",
+        "Semgrep unavailable; security scan skipped. On Windows use Docker or WSL."
+      ],
+      "score": {
+        "true_positives": 1,
+        "false_positives_proxy": 0,
+        "false_negatives": 0,
+        "true_negative_controls": 0,
+        "unscored_style_findings": 0
+      },
+      "seconds": 7.937,
+      "usage": {
+        "prompt_tokens": 1070,
+        "completion_tokens": 568,
+        "total_tokens": 1638
+      },
+      "estimated_usd": 0.0005013
+    },
+    {
+      "id": "E13",
+      "expected_count": 1,
+      "status": "completed",
+      "findings": [
+        {
+          "title": "Unsafe use of eval allows code injection",
+          "severity": "high",
+          "category": "security",
+          "description": "The function calculate directly passes user_input to eval, which executes arbitrary Python code. An attacker can supply malicious input to run unintended commands, leading to remote code execution.",
+          "suggestion": "Replace eval with a safe alternative such as ast.literal_eval for literal evaluation, or implement explicit parsing/validation of the expected input format.",
+          "file": "bugs/E13.py",
+          "line": 2,
+          "source": "groq"
+        }
+      ],
+      "warnings": [
+        "Semgrep unavailable; security scan skipped. On Windows use Docker or WSL."
+      ],
+      "score": {
+        "true_positives": 1,
+        "false_positives_proxy": 0,
+        "false_negatives": 0,
+        "true_negative_controls": 0,
+        "unscored_style_findings": 0
+      },
+      "seconds": 6.218,
+      "usage": {
+        "prompt_tokens": 1017,
+        "completion_tokens": 678,
+        "total_tokens": 1695
+      },
+      "estimated_usd": 0.00055935
+    },
+    {
+      "id": "E14",
+      "expected_count": 1,
+      "prior_attempts": [
+        {
+          "id": "E14",
+          "expected_count": 1,
+          "status": "failed",
+          "error_type": "ServiceError",
+          "http_status": 429,
+          "seconds": 3.906,
+          "usage": {},
+          "estimated_usd": null
+        }
+      ],
+      "status": "completed",
+      "findings": [
+        {
+          "title": "Command injection via subprocess with shell=True",
+          "severity": "high",
+          "category": "security",
+          "description": "`subprocess.check_output` is called with `shell=True` and a command string that concatenates the untrusted `host` value. An attacker can inject additional commands (e.g., \"example.com && rm -rf /\") leading to arbitrary code execution on the server.",
+          "suggestion": "Validate the `host` input (e.g., allow only alphanumeric characters, dots, and hyphens) and invoke `subprocess.run` (or `check_output`) with a list of arguments and `shell=False`. This prevents the shell from interpreting injected characters.",
+          "file": "bugs/E14.py",
+          "line": 3,
+          "source": "groq"
+        }
+      ],
+      "warnings": [
+        "Ruff unavailable; Python lint scan skipped.",
+        "Semgrep unavailable; security scan skipped. On Windows use Docker or WSL."
+      ],
+      "score": {
+        "true_positives": 1,
+        "false_positives_proxy": 0,
+        "false_negatives": 0,
+        "true_negative_controls": 0,
+        "unscored_style_findings": 0
+      },
+      "seconds": 5.922,
+      "usage": {
+        "prompt_tokens": 1056,
+        "completion_tokens": 758,
+        "total_tokens": 1814
+      },
+      "estimated_usd": 0.0006132
+    },
+    {
+      "id": "E15",
+      "expected_count": 1,
+      "prior_attempts": [
+        {
+          "id": "E15",
+          "expected_count": 1,
+          "status": "failed",
+          "error_type": "ServiceError",
+          "http_status": 429,
+          "seconds": 3.688,
+          "usage": {},
+          "estimated_usd": null
+        }
+      ],
+      "status": "completed",
+      "findings": [
+        {
+          "title": "Unsafe deserialization of untrusted input",
+          "severity": "high",
+          "category": "security",
+          "description": "The function `load_upload` directly calls `pickle.loads` on `blob`, which is described as an untrusted uploaded file. Pickle can execute arbitrary code during deserialization, allowing an attacker to run malicious payloads on the server.",
+          "suggestion": "Avoid using pickle for data received from untrusted sources. Switch to a safe serialization format (e.g., JSON) or implement strict validation of the data before deserialization. If pickle must be used, consider using a sandboxed environment or a whitelist of allowed types.",
+          "file": "bugs/E15.py",
+          "line": 2,
+          "source": "groq"
+        }
+      ],
+      "warnings": [
+        "Ruff unavailable; Python lint scan skipped.",
+        "Semgrep unavailable; security scan skipped. On Windows use Docker or WSL."
+      ],
+      "score": {
+        "true_positives": 0,
+        "false_positives_proxy": 1,
+        "false_negatives": 1,
+        "true_negative_controls": 0,
+        "unscored_style_findings": 0
+      },
+      "seconds": 4.734,
+      "usage": {
+        "prompt_tokens": 1037,
+        "completion_tokens": 563,
+        "total_tokens": 1600
+      },
+      "estimated_usd": 0.00049335
+    },
+    {
+      "id": "E16",
+      "expected_count": 1,
+      "status": "completed",
+      "findings": [
+        {
+          "title": "Path traversal vulnerability due to unsanitized filename",
+          "severity": "high",
+          "category": "security",
+          "description": "The function builds the file path by simple string concatenation with an untrusted filename. An attacker can supply \"../\" sequences or absolute paths to access files outside the intended /srv/files directory, leading to unauthorized data disclosure.",
+          "suggestion": "Validate and sanitize the filename. Use os.path.join (or pathlib) to construct the path, normalize it, and ensure the resulting absolute path resides within the allowed base directory. Raise an error for invalid inputs. Also use a context manager when opening files.",
+          "file": "bugs/E16.py",
+          "line": 1,
+          "source": "groq"
+        }
+      ],
+      "warnings": [
+        "Semgrep unavailable; security scan skipped. On Windows use Docker or WSL."
+      ],
+      "score": {
+        "true_positives": 0,
+        "false_positives_proxy": 1,
+        "false_negatives": 1,
+        "true_negative_controls": 0,
+        "unscored_style_findings": 0
+      },
+      "seconds": 6.062,
+      "usage": {
+        "prompt_tokens": 1052,
+        "completion_tokens": 723,
+        "total_tokens": 1775
+      },
+      "estimated_usd": 0.0005916000000000001
+    },
+    {
+      "id": "E17",
+      "expected_count": 1,
+      "prior_attempts": [
+        {
+          "id": "E17",
+          "expected_count": 1,
+          "status": "failed",
+          "error_type": "ServiceError",
+          "http_status": 429,
+          "seconds": 3.5,
+          "usage": {},
+          "estimated_usd": null
+        }
+      ],
+      "status": "completed",
+      "findings": [
+        {
+          "title": "Insecure SSL verification disabled",
+          "severity": "high",
+          "category": "security",
+          "description": "The function `pay` calls `requests.get` with `verify=False`, which disables TLS certificate verification. This allows man-in-the-middle attacks and defeats the purpose of using HTTPS for payment traffic.",
+          "suggestion": "Enable certificate verification by default. Either remove the `verify` argument (requests defaults to `True`) or expose a configurable parameter with a safe default. Consider adding input validation and error handling for robustness.",
+          "file": "bugs/E17.py",
+          "line": 2,
+          "source": "groq"
+        }
+      ],
+      "warnings": [
+        "Ruff unavailable; Python lint scan skipped.",
+        "Semgrep unavailable; security scan skipped. On Windows use Docker or WSL."
+      ],
+      "score": {
+        "true_positives": 0,
+        "false_positives_proxy": 1,
+        "false_negatives": 1,
+        "true_negative_controls": 0,
+        "unscored_style_findings": 0
+      },
+      "seconds": 5.484,
+      "usage": {
+        "prompt_tokens": 1043,
+        "completion_tokens": 484,
+        "total_tokens": 1527
+      },
+      "estimated_usd": 0.00044685
+    },
+    {
+      "id": "E18",
+      "expected_count": 1,
+      "status": "completed",
+      "findings": [
+        {
+          "title": "I001: Import block is un-sorted or un-formatted",
+          "severity": "low",
+          "category": "quality",
+          "description": "Import block is un-sorted or un-formatted",
+          "suggestion": "Organize imports",
+          "file": "bugs/E18.py",
+          "line": 1,
+          "source": "ruff"
+        },
+        {
+          "title": "Insecure token generation using random module",
+          "severity": "high",
+          "category": "security",
+          "description": "reset_token() returns a 4\u2011digit string generated by random.randint, which is predictable and vulnerable to brute\u2011force attacks. The token grants unrestricted password reset capability, making this a critical security risk.",
+          "suggestion": "Use the secrets module to generate a cryptographically secure token with sufficient entropy (e.g., 16\u2011byte hex or URL\u2011safe string). Optionally increase token length to reduce guessability.",
+          "file": "bugs/E18.py",
+          "line": 1,
+          "source": "groq"
+        }
+      ],
+      "warnings": [
+        "Semgrep unavailable; security scan skipped. On Windows use Docker or WSL."
+      ],
+      "score": {
+        "true_positives": 0,
+        "false_positives_proxy": 1,
+        "false_negatives": 1,
+        "true_negative_controls": 0,
+        "unscored_style_findings": 1
+      },
+      "seconds": 4.906,
+      "usage": {
+        "prompt_tokens": 1143,
+        "completion_tokens": 573,
+        "total_tokens": 1716
+      },
+      "estimated_usd": 0.00051525
+    },
+    {
+      "id": "E19",
+      "expected_count": 1,
+      "prior_attempts": [
+        {
+          "id": "E19",
+          "expected_count": 1,
+          "status": "failed",
+          "error_type": "ServiceError",
+          "http_status": 429,
+          "seconds": 3.031,
+          "usage": {},
+          "estimated_usd": null
+        }
+      ],
+      "status": "completed",
+      "findings": [
+        {
+          "title": "Potential Cross\u2011Site Scripting (XSS) via unsanitized innerHTML",
+          "severity": "high",
+          "category": "security",
+          "description": "`greet` receives `name` from the URL query string, which is attacker\u2011controlled. The function writes this value straight into `element.innerHTML`, allowing injection of malicious HTML or JavaScript and resulting in a reflected XSS vulnerability.",
+          "suggestion": "Replace `innerHTML` with `textContent` (or an explicit sanitisation step) and verify the target element exists before updating it.",
+          "file": "bugs/E19.js",
+          "line": 1,
+          "source": "groq"
+        }
+      ],
+      "warnings": [
+        "Semgrep unavailable; security scan skipped. On Windows use Docker or WSL."
+      ],
+      "score": {
+        "true_positives": 1,
+        "false_positives_proxy": 0,
+        "false_negatives": 0,
+        "true_negative_controls": 0,
+        "unscored_style_findings": 0
+      },
+      "seconds": 5.328,
+      "usage": {
+        "prompt_tokens": 1042,
+        "completion_tokens": 659,
+        "total_tokens": 1701
+      },
+      "estimated_usd": 0.0005516999999999999
+    },
+    {
+      "id": "E20",
+      "expected_count": 1,
+      "prior_attempts": [
+        {
+          "id": "E20",
+          "expected_count": 1,
+          "status": "failed",
+          "error_type": "ServiceError",
+          "http_status": 429,
+          "seconds": 3.688,
+          "usage": {},
+          "estimated_usd": null
+        }
+      ],
+      "status": "completed",
+      "findings": [
+        {
+          "title": "sum() throws on empty array",
+          "severity": "medium",
+          "category": "bug",
+          "description": "Calling sum([]) triggers Array.prototype.reduce without an initial value, which throws a TypeError. The specification requires that an empty array returns 0.",
+          "suggestion": "Check if the input array is empty and return 0 before reducing, or provide an initial value of 0 to reduce.",
+          "file": "bugs/E20.js",
+          "line": 1,
+          "source": "groq"
+        }
+      ],
+      "warnings": [
+        "Semgrep unavailable; security scan skipped. On Windows use Docker or WSL."
+      ],
+      "score": {
+        "true_positives": 1,
+        "false_positives_proxy": 0,
+        "false_negatives": 0,
+        "true_negative_controls": 0,
+        "unscored_style_findings": 0
+      },
+      "seconds": 5.422,
+      "usage": {
+        "prompt_tokens": 1036,
+        "completion_tokens": 389,
+        "total_tokens": 1425
+      },
+      "estimated_usd": 0.00038879999999999996
+    },
+    {
+      "id": "E21",
+      "expected_count": 1,
+      "status": "completed",
+      "findings": [
+        {
+          "title": "Filter callback missing return statement",
+          "severity": "medium",
+          "category": "bug",
+          "description": "The adults function uses xs.filter with a callback written as x => { x.age >= 18; }. The braces create a block without an explicit return, so the callback returns undefined for every element, resulting in an empty array instead of the expected adults.",
+          "suggestion": "Remove the braces or add an explicit return statement. For example: xs.filter(x => x.age >= 18) or xs.filter(x => { return x.age >= 18; }).",
+          "file": "bugs/E21.js",
+          "line": 1,
+          "source": "groq"
+        }
+      ],
+      "warnings": [
+        "Semgrep unavailable; security scan skipped. On Windows use Docker or WSL."
+      ],
+      "score": {
+        "true_positives": 1,
+        "false_positives_proxy": 0,
+        "false_negatives": 0,
+        "true_negative_controls": 0,
+        "unscored_style_findings": 0
+      },
+      "seconds": 5.063,
+      "usage": {
+        "prompt_tokens": 1046,
+        "completion_tokens": 504,
+        "total_tokens": 1550
+      },
+      "estimated_usd": 0.00045929999999999994
+    },
+    {
+      "id": "E22",
+      "expected_count": 1,
+      "status": "completed",
+      "findings": [
+        {
+          "title": "Async forEach does not wait for fetches, causing premature return",
+          "severity": "high",
+          "category": "bug",
+          "description": "The function uses ids.forEach with an async callback that pushes awaited fetch results into an array. forEach does not await the async callbacks, so load returns the 'out' array before any fetches finish, resulting in an empty or incomplete array. This is a correctness bug and can also lead to unhandled promise rejections.",
+          "suggestion": "Replace the forEach pattern with Promise.all on a mapped array of fetch promises, or use a for...of loop with await. This ensures all fetches complete before the function returns.",
+          "file": "bugs/E22.js",
+          "line": 1,
+          "source": "groq"
+        }
+      ],
+      "warnings": [
+        "Semgrep unavailable; security scan skipped. On Windows use Docker or WSL."
+      ],
+      "score": {
+        "true_positives": 1,
+        "false_positives_proxy": 0,
+        "false_negatives": 0,
+        "true_negative_controls": 0,
+        "unscored_style_findings": 0
+      },
+      "seconds": 5.656,
+      "usage": {
+        "prompt_tokens": 1080,
+        "completion_tokens": 631,
+        "total_tokens": 1711
+      },
+      "estimated_usd": 0.0005405999999999999
+    },
+    {
+      "id": "E23",
+      "expected_count": 1,
+      "prior_attempts": [
+        {
+          "id": "E23",
+          "expected_count": 1,
+          "status": "failed",
+          "error_type": "ServiceError",
+          "http_status": 429,
+          "seconds": 3.579,
+          "usage": {},
+          "estimated_usd": null
+        }
+      ],
+      "status": "completed",
+      "findings": [
+        {
+          "title": "Incorrect string comparison using == operator",
+          "severity": "high",
+          "category": "bug",
+          "description": "In Java, the == operator compares object references, not string contents. Using it to compare the role parameter with the literal \"admin\" will return false unless both references point to the same interned string, leading to incorrect authorization decisions and a security risk.",
+          "suggestion": "Replace the == comparison with a call to .equals (or .equalsIgnoreCase if case\u2011insensitive) and guard against null values. For example, return \"admin\".equals(role);",
+          "file": "bugs/E23.java",
+          "line": 1,
+          "source": "groq"
+        }
+      ],
+      "warnings": [
+        "Semgrep unavailable; security scan skipped. On Windows use Docker or WSL."
+      ],
+      "score": {
+        "true_positives": 1,
+        "false_positives_proxy": 0,
+        "false_negatives": 0,
+        "true_negative_controls": 0,
+        "unscored_style_findings": 0
+      },
+      "seconds": 5.265,
+      "usage": {
+        "prompt_tokens": 1043,
+        "completion_tokens": 445,
+        "total_tokens": 1488
+      },
+      "estimated_usd": 0.00042344999999999997
+    },
+    {
+      "id": "E24",
+      "expected_count": 1,
+      "prior_attempts": [
+        {
+          "id": "E24",
+          "expected_count": 1,
+          "status": "failed",
+          "error_type": "ServiceError",
+          "http_status": 429,
+          "seconds": 3.828,
+          "usage": {},
+          "estimated_usd": null
+        }
+      ],
+      "status": "completed",
+      "findings": [
+        {
+          "title": "Dangling pointer returned from local variable",
+          "severity": "high",
+          "category": "bug",
+          "description": "`make` creates a local `int value` on the stack and returns its address. After the function exits, `value` goes out of scope, so the returned pointer points to reclaimed stack memory, causing undefined behavior when dereferenced.",
+          "suggestion": "Return a pointer to storage that outlives the function call, e.g., a `static` variable or dynamically allocated memory. If using dynamic allocation, document ownership and ensure the caller deletes the pointer.",
+          "file": "bugs/E24.cpp",
+          "line": 1,
+          "source": "groq"
+        }
+      ],
+      "warnings": [
+        "Semgrep unavailable; security scan skipped. On Windows use Docker or WSL."
+      ],
+      "score": {
+        "true_positives": 1,
+        "false_positives_proxy": 0,
+        "false_negatives": 0,
+        "true_negative_controls": 0,
+        "unscored_style_findings": 0
+      },
+      "seconds": 5.375,
+      "usage": {
+        "prompt_tokens": 1039,
+        "completion_tokens": 501,
+        "total_tokens": 1540
+      },
+      "estimated_usd": 0.00045644999999999995
+    },
+    {
+      "id": "E25",
+      "expected_count": 1,
+      "status": "completed",
+      "findings": [
+        {
+          "title": "Division by zero not handled",
+          "severity": "high",
+          "category": "bug",
+          "description": "The function `ratio` performs `a / b` without checking whether `b` is zero. If `b` is zero, Python raises a `ZeroDivisionError`, violating the requirement that the function should return `None` in that case.",
+          "suggestion": "Add an explicit check for `b == 0` and return `None` before performing the division. Also update the docstring to reflect the behavior.",
+          "file": "bugs/E25.py",
+          "line": 2,
+          "source": "groq"
+        }
+      ],
+      "warnings": [
+        "Semgrep unavailable; security scan skipped. On Windows use Docker or WSL."
+      ],
+      "score": {
+        "true_positives": 0,
+        "false_positives_proxy": 1,
+        "false_negatives": 1,
+        "true_negative_controls": 0,
+        "unscored_style_findings": 0
+      },
+      "seconds": 5.813,
+      "usage": {
+        "prompt_tokens": 1072,
+        "completion_tokens": 613,
+        "total_tokens": 1685
+      },
+      "estimated_usd": 0.0005286000000000001
+    },
+    {
+      "id": "C01",
+      "expected_count": 0,
+      "status": "completed",
+      "findings": [],
+      "warnings": [
+        "Semgrep unavailable; security scan skipped. On Windows use Docker or WSL."
+      ],
+      "score": {
+        "true_positives": 0,
+        "false_positives_proxy": 0,
+        "false_negatives": 0,
+        "true_negative_controls": 1,
+        "unscored_style_findings": 0
+      },
+      "seconds": 3.875,
+      "usage": {
+        "prompt_tokens": 1027,
+        "completion_tokens": 161,
+        "total_tokens": 1188
+      },
+      "estimated_usd": 0.00025065
+    },
+    {
+      "id": "C02",
+      "expected_count": 0,
+      "status": "completed",
+      "findings": [
+        {
+          "title": "Missing type validation and documentation in divide function",
+          "severity": "low",
+          "category": "quality",
+          "description": "The function assumes that both parameters are numbers. If a non-numeric value is passed, the comparison `b == 0` or the division `a / b` will raise a TypeError, which is not handled. Additionally, the function lacks a docstring and type hints, making its contract less clear to future maintainers.",
+          "suggestion": "Add type hints, a descriptive docstring, and explicit validation for numeric inputs. Raise a clear ValueError for unsupported types instead of allowing a TypeError to propagate.",
+          "file": "controls/C02.py",
+          "line": 1,
+          "source": "groq"
+        }
+      ],
+      "warnings": [
+        "Semgrep unavailable; security scan skipped. On Windows use Docker or WSL."
+      ],
+      "score": {
+        "true_positives": 0,
+        "false_positives_proxy": 0,
+        "false_negatives": 0,
+        "true_negative_controls": 1,
+        "unscored_style_findings": 1
+      },
+      "seconds": 5.688,
+      "usage": {
+        "prompt_tokens": 1077,
+        "completion_tokens": 707,
+        "total_tokens": 1784
+      },
+      "estimated_usd": 0.00058575
+    },
+    {
+      "id": "C03",
+      "expected_count": 0,
+      "status": "completed",
+      "findings": [
+        {
+          "title": "Add type hints and docstring for clarity",
+          "severity": "low",
+          "category": "quality",
+          "description": "The function works as intended but lacks documentation and type annotations, which can hinder readability and static analysis. Adding a docstring and type hints makes the contract explicit and improves maintainability.",
+          "suggestion": "Add a descriptive docstring and annotate the parameter and return type. Consider handling non\u2011list inputs gracefully if the function might be used elsewhere.",
+          "file": "controls/C03.py",
+          "line": 1,
+          "source": "groq"
+        }
+      ],
+      "warnings": [
+        "Semgrep unavailable; security scan skipped. On Windows use Docker or WSL."
+      ],
+      "score": {
+        "true_positives": 0,
+        "false_positives_proxy": 0,
+        "false_negatives": 0,
+        "true_negative_controls": 1,
+        "unscored_style_findings": 1
+      },
+      "seconds": 4.828,
+      "usage": {
+        "prompt_tokens": 1050,
+        "completion_tokens": 503,
+        "total_tokens": 1553
+      },
+      "estimated_usd": 0.0004593
+    },
+    {
+      "id": "C04",
+      "expected_count": 0,
+      "prior_attempts": [
+        {
+          "id": "C04",
+          "expected_count": 0,
+          "status": "failed",
+          "error_type": "ServiceError",
+          "http_status": 429,
+          "seconds": 3.188,
+          "usage": {},
+          "estimated_usd": null
+        }
+      ],
+      "status": "completed",
+      "findings": [
+        {
+          "title": "Missing input validation for non\u2011array arguments",
+          "severity": "medium",
+          "category": "bug",
+          "description": "The function assumes `xs` is always an array of finite numbers. If `xs` is `null`, `undefined`, or not an array, accessing `xs.length` or calling `xs.reduce` will throw a TypeError, breaking the program.",
+          "suggestion": "Add a guard that checks `Array.isArray(xs)` and optionally validates that each element is a finite number before performing the reduction. Throw a clear error or return a default value for invalid inputs.",
+          "file": "controls/C04.js",
+          "line": 1,
+          "source": "groq"
+        }
+      ],
+      "warnings": [
+        "Semgrep unavailable; security scan skipped. On Windows use Docker or WSL."
+      ],
+      "score": {
+        "true_positives": 0,
+        "false_positives_proxy": 1,
+        "false_negatives": 0,
+        "true_negative_controls": 0,
+        "unscored_style_findings": 0
+      },
+      "seconds": 5.985,
+      "usage": {
+        "prompt_tokens": 1099,
+        "completion_tokens": 790,
+        "total_tokens": 1889
+      },
+      "estimated_usd": 0.00063885
+    },
+    {
+      "id": "C05",
+      "expected_count": 0,
+      "prior_attempts": [
+        {
+          "id": "C05",
+          "expected_count": 0,
+          "status": "failed",
+          "error_type": "ServiceError",
+          "http_status": 429,
+          "seconds": 3.766,
+          "usage": {},
+          "estimated_usd": null
+        }
+      ],
+      "status": "completed",
+      "findings": [],
+      "warnings": [
+        "Ruff unavailable; Python lint scan skipped.",
+        "Semgrep unavailable; security scan skipped. On Windows use Docker or WSL."
+      ],
+      "score": {
+        "true_positives": 0,
+        "false_positives_proxy": 0,
+        "false_negatives": 0,
+        "true_negative_controls": 1,
+        "unscored_style_findings": 0
+      },
+      "seconds": 5.265,
+      "usage": {
+        "prompt_tokens": 1111,
+        "completion_tokens": 229,
+        "total_tokens": 1340
+      },
+      "estimated_usd": 0.00030405
+    }
+  ],
+  "scope": "Local single-file synthetic PRs: real review graph, Ruff, Chroma and Groq. No GitHub acquisition, fixes, publication, or billing invoice measurement.",
+  "matching": "One-to-one exact file + line + category + any expected keyword in title/description. Only bug/security findings scored. Unmatched findings are provisional FP, not human-confirmed false positives.",
+  "pricing": {
+    "as_of": "2026-11-30",
+    "source": "https://console.groq.com/docs/models",
+    "currency": "USD",
+    "models": {
+      "openai/gpt-oss-120b": {
+        "input_per_million": 0.15,
+        "output_per_million": 0.6
+      }
+    },
+    "note": "Estimated list-price cost from observed provider tokens, not an invoice; discounts, caching and taxes excluded. Unknown model pricing yields null."
+  },
+  "metrics": {
+    "true_positives": 12,
+    "false_positives_proxy": 14,
+    "false_negatives": 13,
+    "true_negative_controls": 4,
+    "unscored_style_findings": 9,
+    "precision_proxy": 0.46153846153846156,
+    "recall_proxy": 0.48,
+    "false_positive_controls": 1
+  },
+  "completed": 30,
+  "failed": 0,
+  "status": "completed",
+  "mean_review_seconds": 5.600933333333333,
+  "median_review_seconds": 5.5545,
+  "total_estimated_usd": null,
+  "mean_estimated_usd_per_completed_pr": 0.00048883,
+  "quota_recovery_pass": true,
+  "rate_limited_attempts": 10,
+  "mean_active_seconds_including_prior_attempts": 6.815566666666666,
+  "observed_cost_subtotal_usd": 0.014664900000000002,
+  "attempts_without_usage_cost": 10
+}

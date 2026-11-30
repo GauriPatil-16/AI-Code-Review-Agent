@@ -1,0 +1,7 @@
+--- /dev/null
++++ b/bugs/E09.py
+@@ -0,0 +1,4 @@
++def total(xs):
++    result = 0
++    for i in range(len(xs)-1): result += xs[i]
++    return result

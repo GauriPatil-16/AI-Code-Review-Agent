@@ -10,6 +10,7 @@ from app.database.models import Review, ReviewSource
 from app.schemas.schemas import CodeRequest, PRRequest, ReviewResponse
 from app.services.github_service import fetch_pull_request
 from app.services.groq_service import ServiceError
+from app.services.workflow_service import current_run
 
 
 def serialize(review: Review) -> ReviewResponse:
@@ -22,6 +23,7 @@ def save_review(state: dict) -> dict:
     ai = state["ai"]
     with SessionLocal() as session:
         row = Review(
+            id=state.get("run_id"),
             title=state["title"],
             language=state["language"],
             review_type=state["review_type"],
@@ -35,14 +37,20 @@ def save_review(state: dict) -> dict:
         )
         session.add(row)
         session.flush()
-        session.add(ReviewSource(review_id=row.id, snapshot={
-            "files": state["files"],
-            "documents": state.get("documents", []),
-            "context": state.get("context", []),
-            "instructions": state.get("instructions", ""),
-            "repository": state.get("repository"),
-            "source": state.get("source"),
-        }))
+        session.add(
+            ReviewSource(
+                review_id=row.id,
+                snapshot={
+                    "files": state["files"],
+                    "documents": state.get("documents", []),
+                    "context": state.get("context", []),
+                    "instructions": state.get("instructions", ""),
+                    "repository": state.get("repository"),
+                    "source": state.get("source"),
+                    "pull_request": state.get("pull_request"),
+                },
+            )
+        )
         session.commit()
         session.refresh(row)
         return serialize(row).model_dump(mode="json")
@@ -52,6 +60,7 @@ async def review_code(request: CodeRequest) -> dict:
     from app.agents.review_agent import run_review
 
     state = {
+        "run_id": current_run.get(),
         "code": request.code,
         "language": request.language,
         "instructions": request.instructions,
@@ -81,6 +90,7 @@ async def review_pull_request(request: PRRequest) -> dict:
         return await run_review(
             {
                 **pr,
+                "run_id": current_run.get(),
                 "code": "\n\n".join(
                     f"// FILE: {f['path']}\n{f['code']}" for f in pr["files"]
                 ),

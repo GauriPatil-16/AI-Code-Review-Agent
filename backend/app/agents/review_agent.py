@@ -11,6 +11,7 @@ from app.services.review_service import save_review
 
 
 class ReviewState(TypedDict, total=False):
+    run_id: str | None
     code: str
     language: str
     instructions: str
@@ -29,6 +30,7 @@ class ReviewState(TypedDict, total=False):
     result: dict
     repository: str
     source: dict
+    pull_request: dict
 
 
 def validate_code(state):
@@ -74,16 +76,16 @@ async def retrieve_context(state):
             + ["RAG unavailable: ChromaDB is not installed."]
         }
     try:
+        source = []
         if documents or state["review_type"] == "github":
             source = documents + (
                 [{"path": f["path"], "content": f["code"]} for f in state["files"]]
                 if state["review_type"] == "github"
                 else []
             )
-            await asyncio.to_thread(rag_service.index_documents, repository_id, source)
-        context = await asyncio.to_thread(
-            rag_service.retrieve,
+        context = await rag_service.retrieve_isolated(
             repository_id,
+            source,
             state["code"][:12000] + state.get("instructions", ""),
         )
         return {
@@ -119,7 +121,12 @@ def validate_findings(state):
     warnings, combined, seen = list(state["warnings"]), [], set()
     for finding in [
         *state["static_findings"],
-        *[f.model_copy(update={"source": "groq"}) for f in ai.findings],
+        *[
+            f.model_copy(
+                update={"source": "gemini" if f.source == "gemini" else "groq"}
+            )
+            for f in ai.findings
+        ],
     ]:
         if finding.file not in file_map:
             if len(file_map) == 1 and finding.file in (None, "snippet"):
@@ -151,12 +158,33 @@ def queue_fixes(state):
     # Persist the job; the lifespan worker executes it independently of the
     # review response and can recover it after a process restart.
     from app.services.fix_service import enqueue_fix
+    from app.services.workflow_service import emit
+    from app.core.config import get_settings
+
     if state.get("findings"):
         enqueue_fix(state["result"]["id"])
+        if not get_settings().fix_worker_enabled:
+            for key in ("fixes", "fix_validation", "tests", "approval"):
+                emit(
+                    state.get("run_id"),
+                    key,
+                    "Skipped",
+                    "Automatic fix worker is disabled. The fix job remains queued.",
+                )
+    else:
+        for key in ("fixes", "fix_validation", "tests", "approval"):
+            emit(
+                state.get("run_id"),
+                key,
+                "Skipped",
+                "No findings were reported; no fix workflow was queued.",
+            )
     return {}
 
 
 def build_graph():
+    from app.services.workflow_service import traced
+
     graph = StateGraph(ReviewState)
     nodes = [
         ("validate_code", validate_code),
@@ -169,8 +197,18 @@ def build_graph():
         ("queue_fixes", queue_fixes),
     ]
     previous = START
+    stages = {
+        "validate_code": "source",
+        "static_analysis": "static",
+        "retrieve_context": "rag",
+        "generate_review": "review",
+        "validate_findings": "findings",
+        "save_review": "save",
+    }
     for name, function in nodes:
-        graph.add_node(name, function)
+        graph.add_node(
+            name, traced(stages[name], function) if name in stages else function
+        )
         graph.add_edge(previous, name)
         previous = name
     graph.add_edge(previous, END)

@@ -1,0 +1,61 @@
+# Private configuration (publish only empty examples)
+.env
+.env.*
+**/.env
+**/.env.*
+!.env.example
+!**/.env.example
+
+# Python environments and generated caches
+**/.venv*/
+**/venv/
+**/venv_*/
+**/venv_fresh/
+**/__pycache__/
+*.py[cod]
+**/.pytest_cache/
+**/.ruff_cache/
+**/.mypy_cache/
+**/.cache/
+**/.coverage*
+**/htmlcov/
+
+# JavaScript dependencies and generated output
+**/node_modules/
+**/dist/
+**/build/
+**/coverage/
+**/.vite/
+**/.vite-temp/
+
+# Private application data, logs, installers and local backups
+**/data/
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+*.log
+*.pem
+*.key
+*.p12
+*.pfx
+*.exe
+*.msi
+*.zip
+*.7z
+.local-runtime/
+
+# Keep local fixture Git metadata private; publish fixture source as ordinary files
+/evaluation/bug-repository/.git/
+
+# Publish only sanitized, synthetic evaluation evidence
+/evaluation/results/*
+!/evaluation/results/submission/
+
+# Local operating-system/editor artifacts
+.DS_Store
+Thumbs.db
+*.tmp
+*.bak

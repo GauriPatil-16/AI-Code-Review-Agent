@@ -1,0 +1,11 @@
+{
+  "live_exit": 0,
+  "backend_exit": 0,
+  "started_at": "2026-11-30T05:31:53.1005708+00:00",
+  "finished_at": "2026-11-30T05:42:23.6863678+00:00",
+  "frontend_exit": 0,
+  "lint_exit": 0,
+  "offline": false,
+  "initial_live_exit": 1,
+  "quota_recovery": "One paced retry of HTTP 429 cases; successful cases and scoring rules unchanged"
+}

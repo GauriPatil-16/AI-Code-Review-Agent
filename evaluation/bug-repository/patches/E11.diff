@@ -1,0 +1,5 @@
+--- /dev/null
++++ b/bugs/E11.py
+@@ -0,0 +1,2 @@
++def login(password):
++    return password == 'admin123'

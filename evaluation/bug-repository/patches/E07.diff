@@ -1,0 +1,5 @@
+--- /dev/null
++++ b/bugs/E07.py
+@@ -0,0 +1,2 @@
++def last(xs):
++    return xs[len(xs)]

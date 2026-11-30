@@ -1,0 +1,8 @@
+--- /dev/null
++++ b/controls/C05.py
+@@ -0,0 +1,5 @@
++def append_item(value, items=None):
++    if items is None:
++        items = []
++    items.append(value)
++    return items

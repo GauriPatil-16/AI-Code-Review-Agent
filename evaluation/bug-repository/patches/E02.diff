@@ -1,0 +1,5 @@
+--- /dev/null
++++ b/bugs/E02.py
+@@ -0,0 +1,2 @@
++def first(xs):
++    return xs[0]

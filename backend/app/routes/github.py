@@ -1,16 +1,61 @@
+import asyncio
 import hashlib
 import hmac
 import json
 
-from fastapi import APIRouter, BackgroundTasks, HTTPException, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from pydantic import ValidationError
 
 from app.core.config import get_settings
-from app.schemas.schemas import PRRequest
+from app.schemas.schemas import (
+    PRRequest,
+    ReviewPublishApproval,
+    ReviewPublicationResponse,
+)
+from app.routes.fixes import trusted_origin
+from app.services import review_publication_service as publications
 from app.services.groq_service import ServiceError
 from app.services.review_service import review_pull_request
 
 router = APIRouter(tags=["github"])
+
+
+@router.get(
+    "/api/reviews/{review_id}/github-review",
+    response_model=ReviewPublicationResponse | None,
+)
+async def publication_status(review_id: str):
+    row = await asyncio.to_thread(publications.get_publication, review_id)
+    return publications.serialize_publication(row) if row else None
+
+
+@router.post(
+    "/api/reviews/{review_id}/github-review/preview",
+    response_model=ReviewPublicationResponse,
+    dependencies=[Depends(trusted_origin)],
+)
+async def publication_preview(review_id: str):
+    return publications.serialize_publication(await publications.preview(review_id))
+
+
+@router.post(
+    "/api/reviews/{review_id}/github-review/publish",
+    response_model=ReviewPublicationResponse,
+    dependencies=[Depends(trusted_origin)],
+)
+async def publication_publish(review_id: str, approval: ReviewPublishApproval):
+    return publications.serialize_publication(
+        await publications.publish(review_id, approval)
+    )
+
+
+@router.post(
+    "/api/reviews/{review_id}/github-review/reconcile",
+    response_model=ReviewPublicationResponse,
+    dependencies=[Depends(trusted_origin)],
+)
+async def publication_reconcile(review_id: str):
+    return publications.serialize_publication(await publications.reconcile(review_id))
 
 
 async def webhook_review(url: str):

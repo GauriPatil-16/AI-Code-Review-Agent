@@ -1,0 +1,5 @@
+--- /dev/null
++++ b/bugs/E16.py
+@@ -0,0 +1,2 @@
++def download(filename):
++    return open('/srv/files/' + filename).read()

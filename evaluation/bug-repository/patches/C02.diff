@@ -1,0 +1,7 @@
+--- /dev/null
++++ b/controls/C02.py
+@@ -0,0 +1,4 @@
++def divide(a, b):
++    if b == 0:
++        return None
++    return a / b

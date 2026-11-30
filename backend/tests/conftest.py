@@ -13,7 +13,9 @@ os.environ["DATABASE_URL"] = (
 )
 os.environ["CHROMA_PATH"] = _test_data.name + "/chroma"
 os.environ["GROQ_API_KEY"] = ""
+os.environ["GEMINI_API_KEY"] = ""
 os.environ["FIX_WORKER_ENABLED"] = "false"
+os.environ["GITHUB_LOGIN_REQUIRED"] = "false"
 
 from app.main import app  # noqa: E402
 from app.database.db import Base, engine  # noqa: E402

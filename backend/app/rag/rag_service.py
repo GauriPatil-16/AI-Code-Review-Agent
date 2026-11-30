@@ -1,11 +1,39 @@
+import asyncio
 import hashlib
 import importlib.util
+import json
 import math
+import os
 import re
+import sys
 from functools import lru_cache
 from pathlib import Path
 
 from app.core.config import BACKEND_ROOT, get_settings
+
+
+async def retrieve_isolated(repository_id, documents, query):
+    """A native crash or hang must not terminate or indefinitely block FastAPI."""
+    settings = get_settings()
+    environment = dict(os.environ, CHROMA_PATH=settings.chroma_path)
+    process = await asyncio.create_subprocess_exec(
+        sys.executable, "-m", "app.rag.context_worker",
+        cwd=str(BACKEND_ROOT), env=environment,
+        stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE,
+        stderr=asyncio.subprocess.DEVNULL,
+    )
+    payload = json.dumps({
+        "repository_id": repository_id, "documents": documents, "query": query,
+    }).encode()
+    try:
+        stdout, _ = await asyncio.wait_for(process.communicate(payload), timeout=30)
+        if process.returncode != 0:
+            raise RuntimeError("Repository context worker failed; check the native runtime.")
+        return json.loads(stdout)
+    finally:
+        if process.returncode is None:
+            process.kill()
+            await process.wait()
 
 
 def embed(text: str) -> list[float]:

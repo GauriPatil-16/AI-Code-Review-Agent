@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Literal
 from urllib.parse import urlsplit
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, SecretStr, StrictBool, field_validator
 
 Language = Literal[
     "python", "javascript", "typescript", "java", "c++", "other", "multiple"
@@ -20,6 +20,10 @@ Action = Literal[
 
 class StrictModel(BaseModel):
     model_config = ConfigDict(extra="forbid")
+
+
+class GitHubTokenRequest(StrictModel):
+    token: SecretStr
 
 
 class ContextDocument(StrictModel):
@@ -75,7 +79,7 @@ class Finding(StrictModel):
     suggestion: str = Field(min_length=1, max_length=5000)
     file: str | None = None
     line: int | None = Field(default=None, ge=1)
-    source: Literal["groq", "ruff", "semgrep"] = "groq"
+    source: Literal["groq", "gemini", "ruff", "semgrep"] = "groq"
 
 
 class AIReview(StrictModel):
@@ -148,9 +152,108 @@ class FixVerification(StrictModel):
     unintended_changes: list[str] = Field(max_length=50)
 
 
+class MergeTarget(StrictModel):
+    repository: str = Field(pattern=r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
+    branch: str = Field(min_length=1, max_length=255)
+    sha: str = Field(pattern=r"^[a-f0-9]{40}$")
+
+
+class MergePreview(StrictModel):
+    proposal_hash: str
+    pr_url: str
+    target: MergeTarget
+
+
+class GitHubIdentity(StrictModel):
+    id: int = Field(gt=0)
+    login: str = Field(pattern=r"^[A-Za-z0-9-]{1,39}$")
+
+
+class AuthSessionResponse(StrictModel):
+    required: bool
+    configured: bool
+    authenticated: bool
+    user: GitHubIdentity | None
+    csrf_token: str | None
+    login_url: str
+    callback_url: str
+    frontend_url: str
+
+
 class FixDecision(StrictModel):
     decision: Literal["approve", "reject"]
     proposal_hash: str = Field(pattern=r"^[a-f0-9]{64}$")
+    publish_mode: Literal["fix_pr", "update_branch", "update_and_merge"] = "fix_pr"
+    merge_target: MergeTarget | None = None
+
+
+class FixSelection(StrictModel):
+    proposal_hash: str = Field(pattern=r"^[a-f0-9]{64}$")
+    paths: list[str] = Field(min_length=1, max_length=8)
+
+
+class ReviewFile(StrictModel):
+    path: str
+    code: str
+    language: str
+    diff: str = ""
+
+
+class WorkflowStage(StrictModel):
+    key: str
+    label: str
+    status: Literal[
+        "Pending", "Running", "Completed", "Failed", "Skipped", "Awaiting approval"
+    ]
+    started_at: float | None = None
+    finished_at: float | None = None
+    duration_ms: float | None = None
+    detail: str = ""
+
+
+class WorkflowResponse(StrictModel):
+    review_id: str
+    mode: str
+    status: Literal["Running", "Completed", "Failed"]
+    started_at: float
+    finished_at: float | None
+    updated_at: float
+    last_event_id: int
+    stages: list[WorkflowStage]
+    metrics: dict
+    error: str | None
+
+
+class ReviewPublishApproval(StrictModel):
+    approved: StrictBool
+    proposal_hash: str = Field(pattern=r"^[a-f0-9]{64}$")
+
+
+class InlineReviewComment(StrictModel):
+    path: str
+    line: int = Field(ge=1)
+    side: Literal["RIGHT"] = "RIGHT"
+    body: str = Field(min_length=1, max_length=60000)
+
+
+class GitHubReviewProposal(StrictModel):
+    pr_url: str
+    repository: str
+    number: int = Field(ge=1)
+    commit_id: str = Field(pattern=r"^[a-f0-9]{40}$")
+    base_sha: str = Field(pattern=r"^[a-f0-9]{40}$")
+    body: str = Field(min_length=1, max_length=60000)
+    comments: list[InlineReviewComment] = Field(max_length=50)
+    summary_only_count: int = Field(ge=0)
+
+
+class ReviewPublicationResponse(StrictModel):
+    review_id: str
+    status: Literal["Preview", "Publishing", "Published", "Failed", "Uncertain"]
+    proposal: GitHubReviewProposal
+    proposal_hash: str
+    github_url: str | None
+    error: str | None
 
 
 class FixWorkflowResponse(StrictModel):
@@ -160,6 +263,9 @@ class FixWorkflowResponse(StrictModel):
     proposal: dict
     proposal_hash: str | None
     decision: str | None
+    publish_mode: Literal["fix_pr", "update_branch", "update_and_merge"] = "fix_pr"
+    merge_target: dict | None = None
+    merge_commit_sha: str | None = None
     branch: str | None
     commit_sha: str | None
     pr_url: str | None

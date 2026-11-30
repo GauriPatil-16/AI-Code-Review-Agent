@@ -4,6 +4,7 @@ import shutil
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
+from app.services.auth_service import github_token
 from app.core.config import get_settings
 from app.database.db import get_db
 from app.rag.rag_service import available
@@ -36,7 +37,7 @@ async def status():
         "model": get_settings().groq_model,
         "groq_connected": connected,
         "groq_status": description,
-        "github_configured": bool(get_settings().github_token),
+        "github_configured": bool(github_token()),
         "ruff": bool(shutil.which("ruff")),
         "semgrep": bool(shutil.which("semgrep")),
         "rag_available": available(),

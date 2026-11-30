@@ -1,0 +1,7 @@
+--- /dev/null
++++ b/bugs/E05.py
+@@ -0,0 +1,4 @@
++def evens(xs):
++    for x in xs:
++        if x % 2: xs.remove(x)
++    return xs

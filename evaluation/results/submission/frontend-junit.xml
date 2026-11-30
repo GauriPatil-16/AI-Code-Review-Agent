@@ -1,0 +1,219 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuites name="vitest tests" tests="101" failures="0" errors="0" time="11.035636">
+    <testsuite name="src/App.test.jsx" timestamp="2026-11-30T05:34:37.449Z" hostname="redacted" tests="50" failures="0" errors="0" skipped="0" time="6.5997074">
+        <testcase classname="src/App.test.jsx" name="GitHub review publishing &gt; previews the exact summary and inline comments without publishing" time="0.2501492">
+        </testcase>
+        <testcase classname="src/App.test.jsx" name="GitHub review publishing &gt; requires confirmation and submits only approval plus the displayed hash" time="0.159495">
+        </testcase>
+        <testcase classname="src/App.test.jsx" name="GitHub review publishing &gt; cancels without sending an approval" time="0.0715652">
+        </testcase>
+        <testcase classname="src/App.test.jsx" name="GitHub review publishing &gt; disables duplicate submissions while publishing" time="0.0837938">
+        </testcase>
+        <testcase classname="src/App.test.jsx" name="GitHub review publishing &gt; reloads uncertain failure status and offers reconciliation instead of reposting" time="0.1327408">
+        </testcase>
+        <testcase classname="src/App.test.jsx" name="GitHub review publishing &gt; shows actionable permission failures and lets the user confirm a retry" time="0.1076673">
+        </testcase>
+        <testcase classname="src/App.test.jsx" name="GitHub review publishing &gt; loads existing published state after a page refresh" time="0.0123725">
+        </testcase>
+        <testcase classname="src/App.test.jsx" name="Theme &gt; switches without reload and persists" time="0.0093323">
+        </testcase>
+        <testcase classname="src/App.test.jsx" name="Theme &gt; restores saved preference" time="0.0056022">
+        </testcase>
+        <testcase classname="src/App.test.jsx" name="Theme &gt; uses system theme on first visit" time="0.0018807">
+        </testcase>
+        <testcase classname="src/App.test.jsx" name="Review forms and results &gt; requires code and preserves language and instructions in the API payload" time="0.0421478">
+        </testcase>
+        <testcase classname="src/App.test.jsx" name="Review forms and results &gt; submits the PR URL through the existing route" time="0.4848533">
+        </testcase>
+        <testcase classname="src/App.test.jsx" name="Review forms and results &gt; shows readable results and honest coverage warnings without internal labels" time="0.2099945">
+        </testcase>
+        <testcase classname="src/App.test.jsx" name="Review forms and results &gt; renders a useful error without leaking configuration details" time="0.0689466">
+        </testcase>
+        <testcase classname="src/App.test.jsx" name="Review forms and results &gt; shows loading and prevents duplicate submissions" time="0.1711031">
+        </testcase>
+        <testcase classname="src/App.test.jsx" name="Dashboard and history &gt; shows zero values and a helpful empty state" time="0.3885816">
+        </testcase>
+        <testcase classname="src/App.test.jsx" name="Dashboard and history &gt; counts all findings for Issues Found, including security and suggestions" time="0.0213068">
+        </testcase>
+        <testcase classname="src/App.test.jsx" name="Dashboard and history &gt; searches, views and deletes saved reviews" time="0.5358258">
+        </testcase>
+        <testcase classname="src/App.test.jsx" name="Assistant &gt; maps Explain Code to the existing Explain Code API action" time="0.1285563">
+        </testcase>
+        <testcase classname="src/App.test.jsx" name="Assistant &gt; maps Find Bugs to the existing Find Bugs API action" time="0.1054104">
+        </testcase>
+        <testcase classname="src/App.test.jsx" name="Assistant &gt; maps Fix Code to the existing Fix Code API action" time="0.1140159">
+        </testcase>
+        <testcase classname="src/App.test.jsx" name="Assistant &gt; maps Improve Code to the existing Optimize Code API action" time="0.1010055">
+        </testcase>
+        <testcase classname="src/App.test.jsx" name="Assistant &gt; maps Generate Tests to the existing Generate Unit Tests API action" time="0.135948">
+        </testcase>
+        <testcase classname="src/App.test.jsx" name="Assistant &gt; maps Check Security to the existing Security Review API action" time="0.1040644">
+        </testcase>
+        <testcase classname="src/App.test.jsx" name="Assistant &gt; keeps custom prompts, conversation context, and Clear Chat functional" time="0.1505273">
+        </testcase>
+        <testcase classname="src/App.test.jsx" name="All five pages &gt; keeps / simple in both themes" time="0.032068">
+        </testcase>
+        <testcase classname="src/App.test.jsx" name="All five pages &gt; keeps /review simple in both themes" time="0.0549823">
+        </testcase>
+        <testcase classname="src/App.test.jsx" name="All five pages &gt; keeps /assistant simple in both themes" time="0.4646716">
+        </testcase>
+        <testcase classname="src/App.test.jsx" name="All five pages &gt; keeps /history simple in both themes" time="0.0553558">
+        </testcase>
+        <testcase classname="src/App.test.jsx" name="All five pages &gt; keeps /settings simple in both themes" time="0.5389371">
+        </testcase>
+        <testcase classname="src/App.test.jsx" name="Plain-language service messages &gt; distinguishes a skipped file from a failed review request" time="0.000746">
+        </testcase>
+        <testcase classname="src/App.test.jsx" name="Plain-language service messages &gt; keeps actionable provider errors without advertising implementation" time="0.0004746">
+        </testcase>
+        <testcase classname="src/App.test.jsx" name="Plain-language service messages &gt; deduplicates incomplete-check warnings without hiding coverage gaps" time="0.0002401">
+        </testcase>
+        <testcase classname="src/App.test.jsx" name="AI response formatting &gt; renders structured review fields and copies indented fixes in light mode" time="0.1030893">
+        </testcase>
+        <testcase classname="src/App.test.jsx" name="AI response formatting &gt; renders structured review fields and copies indented fixes in dark mode" time="0.1084308">
+        </testcase>
+        <testcase classname="src/App.test.jsx" name="AI response formatting &gt; uses the same Markdown and code renderer in assistant responses while preserving user text" time="0.0349026">
+        </testcase>
+        <testcase classname="src/App.test.jsx" name="AI response formatting &gt; omits raw and escaped SVG in prose, preserves SVG code, and blocks unsafe links" time="0.0079764">
+        </testcase>
+        <testcase classname="src/App.test.jsx" name="AI response formatting &gt; reports a clipboard failure without losing the code" time="0.0195064">
+        </testcase>
+        <testcase classname="src/App.test.jsx" name="AI response formatting &gt; renders generated tests through the shared code display" time="0.1730246">
+        </testcase>
+        <testcase classname="src/App.test.jsx" name="Automatic fixes and human approval &gt; shows original/corrected code, diff, issues and honest validation in light mode" time="0.0544968">
+        </testcase>
+        <testcase classname="src/App.test.jsx" name="Automatic fixes and human approval &gt; shows original/corrected code, diff, issues and honest validation in dark mode" time="0.0505319">
+        </testcase>
+        <testcase classname="src/App.test.jsx" name="Automatic fixes and human approval &gt; explains missing selection when approval is clicked and offers selection beside approval" time="0.2412921">
+        </testcase>
+        <testcase classname="src/App.test.jsx" name="Automatic fixes and human approval &gt; requires final confirmation and binds approval to the displayed proposal hash" time="0.1937807">
+        </testcase>
+        <testcase classname="src/App.test.jsx" name="Automatic fixes and human approval &gt; lets a user cancel approval without sending a decision" time="0.1780179">
+        </testcase>
+        <testcase classname="src/App.test.jsx" name="Automatic fixes and human approval &gt; rejects the exact proposal and shows the discard status" time="0.1369549">
+        </testcase>
+        <testcase classname="src/App.test.jsx" name="Automatic fixes and human approval &gt; disables repeated approval submissions while recording the decision" time="0.2596384">
+        </testcase>
+        <testcase classname="src/App.test.jsx" name="Automatic fixes and human approval &gt; supports starting a historical fix and shows generation progress" time="0.0917191">
+        </testcase>
+        <testcase classname="src/App.test.jsx" name="Automatic fixes and human approval &gt; displays the actual returned PR URL" time="0.0336097">
+        </testcase>
+        <testcase classname="src/App.test.jsx" name="Automatic fixes and human approval &gt; blocks PR approval for a pasted snippet without a source branch" time="0.1145712">
+        </testcase>
+        <testcase classname="src/App.test.jsx" name="Automatic fixes and human approval &gt; shows failed validation without offering approval" time="0.0503648">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/services/api-url.test.js" timestamp="2026-11-30T05:34:37.465Z" hostname="redacted" tests="6" failures="0" errors="0" skipped="0" time="0.0050986">
+        <testcase classname="src/services/api-url.test.js" name="local GitHub session hosts &gt; resolves http://localhost:8000 from http://127.0.0.1:5173" time="0.0019801">
+        </testcase>
+        <testcase classname="src/services/api-url.test.js" name="local GitHub session hosts &gt; resolves http://127.0.0.1:8000 from http://localhost:5173" time="0.0003755">
+        </testcase>
+        <testcase classname="src/services/api-url.test.js" name="local GitHub session hosts &gt; resolves undefined from http://127.0.0.1:5173" time="0.0002984">
+        </testcase>
+        <testcase classname="src/services/api-url.test.js" name="local GitHub session hosts &gt; resolves https://api.example.com from http://localhost:5173" time="0.0003135">
+        </testcase>
+        <testcase classname="src/services/api-url.test.js" name="local GitHub session hosts &gt; resolves https://api.example.com/v1/ from https://app.example.com" time="0.0002019">
+        </testcase>
+        <testcase classname="src/services/api-url.test.js" name="local GitHub session hosts &gt; resolves / from https://app.example.com" time="0.0001668">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/services/api.test.js" timestamp="2026-11-30T05:34:37.466Z" hostname="redacted" tests="3" failures="0" errors="0" skipped="0" time="0.014298">
+        <testcase classname="src/services/api.test.js" name="GitHub authentication errors &gt; returns to login only when the backend reports a missing browser session" time="0.0097409">
+        </testcase>
+        <testcase classname="src/services/api.test.js" name="GitHub authentication errors &gt; keeps provider failures visible without expiring the browser session: /api/reviews/example/github-review/publish" time="0.0012715">
+        </testcase>
+        <testcase classname="src/services/api.test.js" name="GitHub authentication errors &gt; keeps provider failures visible without expiring the browser session: /api/auth/token" time="0.0006712">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/components/common/GitHubAuthGate.test.jsx" timestamp="2026-11-30T05:34:37.467Z" hostname="redacted" tests="10" failures="0" errors="0" skipped="0" time="0.5542904">
+        <testcase classname="src/components/common/GitHubAuthGate.test.jsx" name="Frontend GitHub token connection &gt; requires a masked GitHub token before showing review pages in light mode" time="0.2224893">
+        </testcase>
+        <testcase classname="src/components/common/GitHubAuthGate.test.jsx" name="Frontend GitHub token connection &gt; requires a masked GitHub token before showing review pages in dark mode" time="0.0441219">
+        </testcase>
+        <testcase classname="src/components/common/GitHubAuthGate.test.jsx" name="Frontend GitHub token connection &gt; permits token connection without OAuth App registration" time="0.0571696">
+        </testcase>
+        <testcase classname="src/components/common/GitHubAuthGate.test.jsx" name="Frontend GitHub token connection &gt; opens the existing workspace only after a verified server session" time="0.0113566">
+        </testcase>
+        <testcase classname="src/components/common/GitHubAuthGate.test.jsx" name="Frontend GitHub token connection &gt; signs out through the backend and returns to login" time="0.0349114">
+        </testcase>
+        <testcase classname="src/components/common/GitHubAuthGate.test.jsx" name="Frontend GitHub token connection &gt; removes review actions when the backend reports an expired session" time="0.0236022">
+        </testcase>
+        <testcase classname="src/components/common/GitHubAuthGate.test.jsx" name="Frontend GitHub token connection &gt; does not bypass sign-in when the backend is unavailable" time="0.0407516">
+        </testcase>
+        <testcase classname="src/components/common/GitHubAuthGate.test.jsx" name="Frontend GitHub token connection &gt; preserves explicit legacy local mode when browser login is disabled" time="0.0108657">
+        </testcase>
+        <testcase classname="src/components/common/GitHubAuthGate.test.jsx" name="Frontend GitHub token connection &gt; sends the token once, clears the masked field immediately and opens the verified workspace" time="0.0654972">
+        </testcase>
+        <testcase classname="src/components/common/GitHubAuthGate.test.jsx" name="Frontend GitHub token connection &gt; shows validation errors without retaining a rejected token" time="0.0415863">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/components/review/CodeEditor.test.jsx" timestamp="2026-11-30T05:34:37.471Z" hostname="redacted" tests="7" failures="0" errors="0" skipped="0" time="0.0719949">
+        <testcase classname="src/components/review/CodeEditor.test.jsx" name="Monaco review integration &gt; anchors only confirmed in-range lines and cleans up zones and highlights" time="0.0260241">
+        </testcase>
+        <testcase classname="src/components/review/CodeEditor.test.jsx" name="Monaco review integration &gt; selects python highlighting and python with the light theme" time="0.0229571">
+        </testcase>
+        <testcase classname="src/components/review/CodeEditor.test.jsx" name="Monaco review integration &gt; selects javascript highlighting and javascript with the dark theme" time="0.0039893">
+        </testcase>
+        <testcase classname="src/components/review/CodeEditor.test.jsx" name="Monaco review integration &gt; selects typescript highlighting and typescript with the light theme" time="0.0038736">
+        </testcase>
+        <testcase classname="src/components/review/CodeEditor.test.jsx" name="Monaco review integration &gt; selects java highlighting and java with the dark theme" time="0.004663">
+        </testcase>
+        <testcase classname="src/components/review/CodeEditor.test.jsx" name="Monaco review integration &gt; selects c++ highlighting and cpp with the dark theme" time="0.0049681">
+        </testcase>
+        <testcase classname="src/components/review/CodeEditor.test.jsx" name="Monaco review integration &gt; selects multiple highlighting and plaintext with the light theme" time="0.0035855">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/components/review/ReviewWorkspace.test.jsx" timestamp="2026-11-30T05:34:37.472Z" hostname="redacted" tests="18" failures="0" errors="0" skipped="0" time="2.4662553">
+        <testcase classname="src/components/review/ReviewWorkspace.test.jsx" name="Interactive review workspace &gt; previews the target and confirms updating and merging the whole PR explicitly" time="0.4350325">
+        </testcase>
+        <testcase classname="src/components/review/ReviewWorkspace.test.jsx" name="Interactive review workspace &gt; cancels a merge preview without recording approval" time="0.2192759">
+        </testcase>
+        <testcase classname="src/components/review/ReviewWorkspace.test.jsx" name="Interactive review workspace &gt; shows merge permission errors before confirmation without publishing" time="0.20915">
+        </testcase>
+        <testcase classname="src/components/review/ReviewWorkspace.test.jsx" name="Interactive review workspace &gt; shows only a verified merge receipt as merged" time="0.0868897">
+        </testcase>
+        <testcase classname="src/components/review/ReviewWorkspace.test.jsx" name="Interactive review workspace &gt; confirms the repository, source branch and all files before approving a direct update" time="0.1818165">
+        </testcase>
+        <testcase classname="src/components/review/ReviewWorkspace.test.jsx" name="Interactive review workspace &gt; cancels direct update confirmation without publishing" time="0.1527765">
+        </testcase>
+        <testcase classname="src/components/review/ReviewWorkspace.test.jsx" name="Interactive review workspace &gt; shows only a verified update's SHA and existing PR and commit links" time="0.0492913">
+        </testcase>
+        <testcase classname="src/components/review/ReviewWorkspace.test.jsx" name="Interactive review workspace &gt; shows actual update progress without claiming success" time="0.0251418">
+        </testcase>
+        <testcase classname="src/components/review/ReviewWorkspace.test.jsx" name="Interactive review workspace &gt; keeps a failed direct update's separate fix PR behind fresh confirmation" time="0.1636583">
+        </testcase>
+        <testcase classname="src/components/review/ReviewWorkspace.test.jsx" name="Interactive review workspace &gt; disables direct publication for main" time="0.1124605">
+        </testcase>
+        <testcase classname="src/components/review/ReviewWorkspace.test.jsx" name="Interactive review workspace &gt; disables direct publication for master" time="0.1186674">
+        </testcase>
+        <testcase classname="src/components/review/ReviewWorkspace.test.jsx" name="Interactive review workspace &gt; shows original/replacement and file navigation in light mode" time="0.0772376">
+        </testcase>
+        <testcase classname="src/components/review/ReviewWorkspace.test.jsx" name="Interactive review workspace &gt; shows original/replacement and file navigation in dark mode" time="0.0669104">
+        </testcase>
+        <testcase classname="src/components/review/ReviewWorkspace.test.jsx" name="Interactive review workspace &gt; expands issue evidence and focuses a confirmed original line" time="0.030449">
+        </testcase>
+        <testcase classname="src/components/review/ReviewWorkspace.test.jsx" name="Interactive review workspace &gt; accepts/rejects file groups locally without approving or publishing" time="0.0764272">
+        </testcase>
+        <testcase classname="src/components/review/ReviewWorkspace.test.jsx" name="Interactive review workspace &gt; copies corrected code without changing indentation" time="0.0535072">
+        </testcase>
+        <testcase classname="src/components/review/ReviewWorkspace.test.jsx" name="Interactive review workspace &gt; does not invent line locations or enable acceptance for unvalidated changes" time="0.1066488">
+        </testcase>
+        <testcase classname="src/components/review/ReviewWorkspace.test.jsx" name="Interactive review workspace &gt; revalidates a reduced selection and waits for a new explicit confirmation" time="0.2991455">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/components/review/WorkflowPanel.test.jsx" timestamp="2026-11-30T05:34:37.476Z" hostname="redacted" tests="7" failures="0" errors="0" skipped="0" time="1.3239914">
+        <testcase classname="src/components/review/WorkflowPanel.test.jsx" name="Live workflow &gt; records fallback token usage separately and shows the actual provider" time="0.0606322">
+        </testcase>
+        <testcase classname="src/components/review/WorkflowPanel.test.jsx" name="Live workflow &gt; uses SSE replay transport and closes it without resubmitting work" time="1.037839">
+        </testcase>
+        <testcase classname="src/components/review/WorkflowPanel.test.jsx" name="Live workflow &gt; applies ordered events and ignores duplicate IDs and other runs" time="0.0004843">
+        </testcase>
+        <testcase classname="src/components/review/WorkflowPanel.test.jsx" name="Live workflow &gt; updates running/skipped stages, real metrics and context without fake cost" time="0.0662555">
+        </testcase>
+        <testcase classname="src/components/review/WorkflowPanel.test.jsx" name="Live workflow &gt; reports completion only after the server event and handles replay once" time="0.0314084">
+        </testcase>
+        <testcase classname="src/components/review/WorkflowPanel.test.jsx" name="Live workflow &gt; shows errors and reconnect state without marking failed work successful" time="0.1184267">
+        </testcase>
+        <testcase classname="src/components/review/WorkflowPanel.test.jsx" name="Live workflow &gt; does not fabricate progress for an old review without events" time="0.0066366">
+        </testcase>
+    </testsuite>
+</testsuites>

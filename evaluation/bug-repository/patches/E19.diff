@@ -1,0 +1,4 @@
+--- /dev/null
++++ b/bugs/E19.js
+@@ -0,0 +1 @@
++function greet(name) { document.getElementById('out').innerHTML = name; }

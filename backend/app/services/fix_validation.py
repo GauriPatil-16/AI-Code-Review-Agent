@@ -5,6 +5,8 @@ import asyncio
 import difflib
 import shutil
 import tempfile
+import io
+import tokenize
 from collections import Counter
 from pathlib import Path
 from uuid import uuid4
@@ -47,6 +49,42 @@ async def docker_command(*args, timeout=15):
 
 
 async def sandbox_tests(snapshot, corrected):
+    from app.services.workflow_service import begin, end
+
+    started = await asyncio.to_thread(begin, "tests")
+    try:
+        checks = await _sandbox_tests(snapshot, corrected)
+        status = (
+            "Skipped"
+            if all(c["status"] == "skipped" for c in checks)
+            else "Failed"
+            if any(c["status"] == "failed" for c in checks)
+            else "Completed"
+        )
+        await asyncio.to_thread(
+            end,
+            "tests",
+            started,
+            status,
+            "; ".join(c["detail"] for c in checks if c["status"] == "skipped"),
+            None,
+            {"tests": checks},
+        )
+        return checks
+    except BaseException:
+        await asyncio.shield(
+            asyncio.to_thread(
+                end,
+                "tests",
+                started,
+                "Failed",
+                "Sandbox check failed or was interrupted.",
+            )
+        )
+        raise
+
+
+async def _sandbox_tests(snapshot, corrected):
     if not snapshot.get("source"):
         return [
             result(
@@ -203,6 +241,68 @@ def python_interfaces(code):
     return signatures
 
 
+def python_structure_errors(original, corrected):
+    """Preserve known block headers when syntax errors prevent an AST baseline."""
+    try:
+        ast.parse(original)
+        return []
+    except (SyntaxError, ValueError, RecursionError):
+        pass
+
+    def headers(code):
+        counts, start = Counter(), True
+        try:
+            for token in tokenize.generate_tokens(io.StringIO(code).readline):
+                if token.type in (tokenize.NEWLINE, tokenize.INDENT, tokenize.DEDENT):
+                    start = True
+                elif token.type not in (
+                    tokenize.NL,
+                    tokenize.COMMENT,
+                    tokenize.ENCODING,
+                    tokenize.ENDMARKER,
+                ):
+                    if (
+                        start
+                        and token.type == tokenize.NAME
+                        and token.string
+                        in {
+                            "if",
+                            "elif",
+                            "else",
+                            "for",
+                            "while",
+                            "try",
+                            "except",
+                            "finally",
+                            "with",
+                            "def",
+                            "class",
+                        }
+                    ):
+                        counts[token.string] += 1
+                    start = False
+        except (tokenize.TokenError, IndentationError, SyntaxError):
+            pass  # Retain headers found before the lexical error; never execute source.
+        return counts
+
+    missing = headers(original) - headers(corrected)
+    return [
+        f"Existing {name} block(s) were removed ({count}). Repair the syntax while preserving original branches and bodies; do not flatten the program or change output strings."
+        for name, count in sorted(missing.items())
+    ]
+
+
+def assert_proposal_structure(proposal):
+    for file in proposal.get("files", []):
+        if file.get("language") == "python":
+            errors = python_structure_errors(file["original"], file["corrected"])
+            if errors:
+                raise ServiceError(
+                    f"{file['path']}: {' '.join(errors)} Run a new review before publishing.",
+                    409,
+                )
+
+
 async def validate_plan(snapshot, findings, plan):
     originals = {f["path"]: f for f in snapshot["files"]}
     files, checks, errors, claimed = [], [], [], set()
@@ -255,6 +355,20 @@ async def validate_plan(snapshot, findings, plan):
             if original["language"] == "python":
                 try:
                     ast.parse(fixed.code, filename=fixed.path)
+                    structure_errors = python_structure_errors(
+                        original["code"], fixed.code
+                    )
+                    if structure_errors:
+                        errors.extend(
+                            f"{fixed.path}: {error}" for error in structure_errors
+                        )
+                        checks.append(
+                            result(
+                                f"{fixed.path}: source structure",
+                                "failed",
+                                "\n".join(structure_errors),
+                            )
+                        )
                     try:
                         before_interfaces = python_interfaces(original["code"])
                     except (SyntaxError, ValueError, RecursionError):
@@ -302,8 +416,22 @@ async def validate_plan(snapshot, findings, plan):
             introduced = Counter(map(finding_key, after)) - Counter(
                 map(finding_key, before)
             )
+            diagnostics = []
             if introduced:
                 errors.append(f"{fixed.path}: static analysis detected new findings.")
+                remaining = introduced.copy()
+                for finding in after:
+                    key = finding_key(finding)
+                    if remaining[key] > 0:
+                        remaining[key] -= 1
+                        diagnostic = (
+                            f"{fixed.path}:{finding.line or '?'}: {finding.title}. "
+                            f"{finding.suggestion}"
+                        )
+                        diagnostics.append(diagnostic)
+                        if len(diagnostics) >= 20:
+                            break
+                errors.extend(diagnostics)
             if any(
                 "failed" in w.lower() or "parse or scan errors" in w.lower()
                 for w in before_warnings + after_warnings
@@ -333,7 +461,9 @@ async def validate_plan(snapshot, findings, plan):
                     else "partial"
                     if before_warnings or after_warnings
                     else "passed",
-                    "\n".join(dict.fromkeys(before_warnings + after_warnings))
+                    "\n".join(
+                        dict.fromkeys(diagnostics + before_warnings + after_warnings)
+                    )
                     or "No additional static findings were detected.",
                 )
             )
@@ -392,6 +522,10 @@ async def validate_plan(snapshot, findings, plan):
         if not verification.behavior_preserved or verification.unintended_changes:
             errors.append(
                 "Independent verification detected unintended behavior changes."
+            )
+            errors.extend(
+                f"Independent verification: {change}"
+                for change in verification.unintended_changes
             )
         if any(
             verdicts.get(i) is None or verdicts[i].verdict != "fixed" for i in claimed

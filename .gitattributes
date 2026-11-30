@@ -1,0 +1,8 @@
+* text=auto
+*.png binary
+*.jpg binary
+*.webp binary
+# Evaluation manifests fingerprint the exact bytes of intentionally buggy source.
+evaluation/bug-repository/bugs/** -text
+evaluation/bug-repository/controls/** -text
+evaluation/bug-repository/patches/** -text

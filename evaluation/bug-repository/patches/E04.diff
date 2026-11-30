@@ -1,0 +1,7 @@
+--- /dev/null
++++ b/bugs/E04.py
+@@ -0,0 +1,4 @@
++def contains(xs, x):
++    for item in xs:
++        if item == x: return True
++        return False

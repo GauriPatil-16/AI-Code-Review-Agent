@@ -1,0 +1,7 @@
+--- /dev/null
++++ b/bugs/E08.py
+@@ -0,0 +1,4 @@
++import json
++def parse(text):
++    try: return json.loads(text)
++    except KeyError: return None

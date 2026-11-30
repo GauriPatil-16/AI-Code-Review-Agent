@@ -1,0 +1,7 @@
+--- /dev/null
++++ b/bugs/E10.py
+@@ -0,0 +1,4 @@
++def balance(values):
++    for x in values:
++        total += x
++    return total

@@ -1,4 +1,9 @@
 .venv
+.venv_*
+venv_fresh
+.pytest_cache
+.ruff_cache
+*.log
 data
 .env
 tests

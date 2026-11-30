@@ -1,0 +1,4 @@
+--- /dev/null
++++ b/bugs/E21.js
+@@ -0,0 +1 @@
++function adults(xs) { return xs.filter(x => { x.age >= 18; }); }

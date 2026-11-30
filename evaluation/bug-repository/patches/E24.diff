@@ -1,0 +1,4 @@
+--- /dev/null
++++ b/bugs/E24.cpp
+@@ -0,0 +1 @@
++int* make() { int value = 42; return &value; }
