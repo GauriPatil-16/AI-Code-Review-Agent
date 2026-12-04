@@ -265,28 +265,51 @@ class GitHubFixClient:
 
     async def verify_pr(self, row, expected_sha):
         repository, number, url = self.reviewed_pr(row)
-        pr = await self.request("GET", f"/repos/{repository}/pulls/{number}")
-        head, base = pr.get("head", {}), pr.get("base", {})
-        if (
-            pr.get("state") != "open"
-            or pr.get("merged")
-            or (head.get("repo") or {}).get("full_name", "").lower()
-            != self.source["repository"].lower()
-            or head.get("ref") != self.source["branch"]
-            or head.get("sha") != expected_sha
-        ):
-            raise ServiceError(
-                "The pull request source, commit or state changed. Run a new review before publishing.",
-                409,
+        for attempt in range(4):
+            pr = await self.request("GET", f"/repos/{repository}/pulls/{number}")
+            head, base = pr.get("head", {}), pr.get("base", {})
+            if (
+                pr.get("state") != "open"
+                or pr.get("merged")
+                or (head.get("repo") or {}).get("full_name", "").lower()
+                != self.source["repository"].lower()
+                or head.get("ref") != self.source["branch"]
+            ):
+                raise ServiceError(
+                    "The pull request source, commit or state changed. Run a new review before publishing.",
+                    409,
+                )
+            if (base.get("repo") or {}).get("full_name", "").lower() == self.source[
+                "repository"
+            ].lower() and base.get("ref") == self.source["branch"]:
+                raise ServiceError(
+                    "Refusing to modify the pull request target branch directly. Choose a separate fix PR.",
+                    409,
+                )
+            if head.get("sha") == expected_sha:
+                return url
+            # GitHub may briefly serve the original PR head after accepting PATCH.
+            # Retry reads only when the branch itself already has our exact commit.
+            if expected_sha != row.commit_sha or head.get("sha") != self.source["sha"]:
+                raise ServiceError(
+                    "The pull request source, commit or state changed. Run a new review before publishing.",
+                    409,
+                )
+            ref = await self.request(
+                "GET",
+                self.prefix + "/git/ref/heads/" + quote(self.source["branch"], safe=""),
             )
-        if (base.get("repo") or {}).get("full_name", "").lower() == self.source[
-            "repository"
-        ].lower() and base.get("ref") == self.source["branch"]:
-            raise ServiceError(
-                "Refusing to modify the pull request target branch directly. Choose a separate fix PR.",
-                409,
-            )
-        return url
+            if ref.get("object", {}).get("sha") != expected_sha:
+                raise ServiceError(
+                    "The source branch changed while confirming the approved commit. Run a new review.",
+                    409,
+                )
+            if attempt == 3:
+                raise ServiceError(
+                    "The approved commit is on the source branch, but GitHub has not yet updated the PR head. Wait briefly, then retry the approved operation.",
+                    409,
+                )
+            await asyncio.sleep(0.5 * (attempt + 1))
 
     async def preflight_update(self, row, allow_committed=False):
         if self.source["branch"].lower() in ("main", "master"):

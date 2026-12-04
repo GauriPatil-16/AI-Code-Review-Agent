@@ -1,11 +1,12 @@
+import ast
 import asyncio
 import base64
 from pathlib import PurePosixPath
 
 import httpx
 
-from app.services.auth_service import github_token
 from app.schemas.schemas import PRRequest
+from app.services.auth_service import github_token
 from app.services.groq_service import ServiceError
 
 LANGUAGES = {
@@ -33,6 +34,32 @@ TEXT_EXTENSIONS = set(LANGUAGES) | {
     ".go",
     ".rs",
 }
+
+
+def source_language(filename, content):
+    extension = PurePosixPath(filename).suffix.lower()
+    if extension:
+        return LANGUAGES.get(extension, "other")
+    # Extensionless scripts are text inputs too. Parse only; never execute source.
+    try:
+        tree = ast.parse(content)
+    except (SyntaxError, ValueError, RecursionError):
+        return "other"
+    if any(
+        isinstance(
+            node,
+            (
+                ast.FunctionDef,
+                ast.AsyncFunctionDef,
+                ast.ClassDef,
+                ast.Import,
+                ast.ImportFrom,
+            ),
+        )
+        for node in tree.body
+    ):
+        return "python"
+    return "other"
 
 
 async def fetch_pull_request(url: str) -> dict:
@@ -107,13 +134,20 @@ async def fetch_pull_request(url: str) -> dict:
         for item in changed:
             filename = item["filename"]
             extension = PurePosixPath(filename).suffix.lower()
-            if (
-                item["status"] == "removed"
-                or extension not in TEXT_EXTENSIONS
-                or "patch" not in item
-            ):
+            extensionless = not extension and not PurePosixPath(
+                filename
+            ).name.startswith(".")
+            if item["status"] == "removed":
                 warnings.append(
-                    f"{filename}: removed, binary, unsupported or missing patch; not reviewed."
+                    f"{filename}: deleted in this PR; no current source to review."
+                )
+                continue
+            if extension not in TEXT_EXTENSIONS and not extensionless:
+                warnings.append(f"{filename}: unsupported file type; not reviewed.")
+                continue
+            if not item.get("patch"):
+                warnings.append(
+                    f"{filename}: binary or missing text patch; not reviewed."
                 )
                 continue
             if len(files) >= 8 or remaining <= 0:
@@ -148,6 +182,9 @@ async def fetch_pull_request(url: str) -> dict:
                     f"{filename}: full source unavailable; omitted rather than scanning a diff as source."
                 )
                 continue
+            if not content.strip() or "\x00" in content:
+                warnings.append(f"{filename}: empty or binary content; not reviewed.")
+                continue
             if len(content) > min(20000, remaining):
                 warnings.append(f"{filename}: source exceeds context budget; omitted.")
                 continue
@@ -160,14 +197,31 @@ async def fetch_pull_request(url: str) -> dict:
                 {
                     "path": filename,
                     "code": content,
-                    "language": LANGUAGES.get(extension, "other"),
+                    "language": source_language(filename, content),
                     "diff": item["patch"][:15000],
                     "blob_sha": blob.get("sha"),
                 }
             )
             remaining -= len(content)
         if not files:
-            raise ServiceError("No reviewable text source found within PR limits.", 422)
+            detail = "No reviewable text source found within PR limits."
+            reasons = warnings[:8]
+            if reasons:
+                detail += " " + " ".join(reason[:300] for reason in reasons)
+                if len(warnings) > len(reasons):
+                    detail += f" {len(warnings) - len(reasons)} additional omission(s)."
+            else:
+                detail += " This PR has no changed files."
+            await asyncio.to_thread(
+                end,
+                "files",
+                reading,
+                "Failed",
+                detail,
+                None,
+                {"files_read": 0, "file_warnings": warnings},
+            )
+            raise ServiceError(detail, 422)
         # Best-effort repository guidelines at the reviewed commit, with the same fixed API host.
         try:
             guideline = await get(

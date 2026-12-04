@@ -274,7 +274,7 @@ def test_summary_security_counts_tests_and_validated_correction(publishing):
                         {
                             "name": "Existing tests",
                             "status": "skipped",
-                            "detail": "Docker unavailable",
+                            "detail": "Repository test execution is disabled.",
                         }
                     ],
                 },
@@ -285,7 +285,10 @@ def test_summary_security_counts_tests_and_validated_correction(publishing):
     assert (
         "Critical: 1" in result["body"] and "[Critical] Zero divisor" in result["body"]
     )
-    assert "**skipped**" in result["body"] and "Docker unavailable" in result["body"]
+    assert (
+        "**skipped**" in result["body"]
+        and "Repository test execution is disabled." in result["body"]
+    )
     assert "Corrected file" in result["comments"][0]["body"]
 
 

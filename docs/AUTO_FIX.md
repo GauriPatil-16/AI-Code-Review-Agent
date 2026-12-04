@@ -2,7 +2,7 @@
 
 New reviews with findings automatically queue a fix job. The existing review, history, assistant, RAG and MCP contracts remain available. Historical reviews without source snapshots must be reviewed again. Fix preparation is automatic; GitHub publication requires one explicit approval of the complete validated proposal.
 
-When original Python cannot be parsed, validation also checks its available lexical block headers so a syntax repair cannot silently remove the original conditional branches or other known blocks. Comments and strings do not count as block headers. This conservative check supplements independent AI verification; it is not a proof of equivalent behavior. It also runs before approval and publishing to reject older proposals that removed blocks. Repair feedback includes exact scanner findings and independent-verifier explanations. Literal-comparison repairs must retain branches and their existing output strings rather than flattening the program to silence lint warnings. Missing Semgrep and Docker coverage remains partial/skipped.
+When original Python cannot be parsed, validation also checks its available lexical block headers so a syntax repair cannot silently remove the original conditional branches or other known blocks. Comments and strings do not count as block headers. This conservative check supplements independent AI verification; it is not a proof of equivalent behavior. It also runs before approval and publishing to reject older proposals that removed blocks. Repair feedback includes exact scanner findings and independent-verifier explanations. Literal-comparison repairs must retain branches and their existing output strings rather than flattening the program to silence lint warnings. Missing Semgrep coverage remains partial; repository tests are explicitly skipped.
 
 ## Explicit update and merge
 
@@ -32,7 +32,7 @@ flowchart TD
     D --> E[Queue persistent fix job]
     E --> F[Generate minimal multi-file fixes]
     F --> G[Syntax, interfaces, scanners and independent AI verification]
-    G --> H[Existing tests in restricted Docker when available]
+    G --> H[Report repository tests as skipped]
     H --> I{Validation valid?}
     I -->|Bounded repair| F
     I -->|Attempts exhausted| X[Failed: no publication]
@@ -75,33 +75,21 @@ Direct publication additionally uses `Updating GitHub` and `GitHub Updated`. The
 
 - Python is parsed without importing or executing it. Existing named Python functions/classes and signatures must remain present.
 - Existing Ruff/Semgrep integrations scan original and corrected files. New static findings or configured scanner failures block validation. Claimed scanner fixes require reduced matching scanner evidence.
-- Separate structured Groq verification must confirm claimed issue resolution, preservation of unrelated behavior and no unintended changes. Unsupported/uncertain verdicts block approval and trigger a bounded repair attempt. AI verification is not a correctness proof.
+- Separate structured Groq verification must confirm claimed issue resolution, preservation of unrelated behavior and no unintended changes. Unsupported/uncertain verdicts block approval and trigger a bounded repair attempt. AI verification is not a correctness proof. Verification receives the supplied documents as well as retrieved context and user instructions. Behavior changes explicitly requested by a finding, such as raising ValueError for a zero divisor, are intended repairs; unrelated changes to valid-input results or documented error contracts still block approval.
 - Diffs and line counts are computed from actual source. Paths must match reviewed files and cannot traverse directories or target hidden files, configuration, dependency manifests or GitHub workflows.
 - Corrected files are prepared in temporary workspaces. Local checkouts are not edited. In separate fix PR mode, the original GitHub branch is not edited; direct mode advances only the explicitly approved source branch. Publication verifies original Git blob identity and preserves regular-file modes at the reviewed commit.
-- Existing tests run only in the restricted container runner. Both baseline and corrected snapshots are tested. Corrected test failures block publication. Missing prerequisites are explicitly skipped, never passed.
+- Repository test execution is disabled. Validation reports existing tests as skipped, never passed; submitted source is not executed on the host.
 - Rejection discards corrected files and removes graph checkpoints. Approval records retain the decision and proposal fingerprint. Deleting a review revokes unused publication approval.
-- API keys remain in backend configuration, never frontend responses or container environment. No GitHub mutation tool is exposed through MCP.
+- API keys remain in backend configuration, never frontend responses. No GitHub mutation tool is exposed through MCP.
 
-## Optional test sandbox
+## Repository test policy
 
-Docker is optional for the app and required for safe repository test execution. There is no host-execution fallback. Build the dedicated trusted image manually from the project root when Docker is installed:
-
-```powershell
-docker build -f backend/sandbox.Dockerfile -t code-review-sandbox:local backend
-```
-
-This image contains Python and pytest. For additional project dependencies, provision a trusted image in advance and configure `FIX_SANDBOX_IMAGE`. The runner never uses repository-supplied Dockerfiles/install scripts or downloads dependencies/images during validation.
-
-The container has no network, a read-only root filesystem and source mount, non-root user, dropped capabilities, no additional privileges, process/memory/CPU/time/output limits, and temporary `/tmp`. Keys, host environment and the Docker socket are not forwarded. Use a dedicated Docker host for higher-risk repositories; container isolation is defense in depth rather than a guarantee against runtime/kernel vulnerabilities.
-
-The bounded test snapshot supports Python repositories with at most 100 Python/config files and 500 KB. Other assets, Python versions, native dependencies, network services or credentials may be unsupported. Missing dependencies cause honest test failures. Other languages retain available syntax/static/AI checks, with repository tests marked skipped. `compose.yaml` does not expose the host Docker socket, so tests are skipped in that deployment without an independently secured runner.
+The application runs locally using Python and npm. Fix validation does not execute submitted repository code. Existing repository tests are explicitly marked skipped; pasted snippets report that no repository test suite is attached. Python syntax/interface checks, static scans and independent AI verification still validate candidate fixes.
 
 Configuration defaults in backend `.env`:
 
 ```dotenv
 FIX_MAX_ATTEMPTS=2
-FIX_SANDBOX_IMAGE=code-review-sandbox:local
-FIX_TEST_TIMEOUT=60
 FIX_WORKER_ENABLED=true
 ```
 
@@ -109,7 +97,7 @@ FIX_WORKER_ENABLED=true
 
 With browser login enabled, connect through the masked token form; the encrypted connection credential is used by approved workflows. Only legacy mode (`GITHUB_LOGIN_REQUIRED=false`) reads `GITHUB_TOKEN` from private `backend/.env`. Prefer a fine-grained token for the reviewed source repository with **Contents: read/write**, **Pull requests: read/write**, and metadata read access. The authenticated account must have push access. Organization approval/SSO and repository policies may impose additional restrictions.
 
-For fork PRs, the token needs access to the fork containing the reviewed source branch. The fix PR is created in that repository targeting that source branch. Deleted/inaccessible branches fail clearly; the app never substitutes `main`, `master` or the upstream base branch. GitHub has no transaction spanning all these requests: concurrent external branch changes can leave an approved fix branch without a completed PR. Failures are reported, without automatic rollback or merging.
+For fork PRs, the token needs access to the fork containing the reviewed source branch. The fix PR is created in that repository targeting that source branch. Deleted/inaccessible branches fail clearly; the app never substitutes `main`, `master` or the upstream base branch. After a branch update, PR-head confirmation retries reads up to four times only when the branch already points to the exact approved commit and the PR still reports the original head. Other source/state changes fail immediately. If GitHub remains behind, the operation stops with a retry message; retry reconciles the existing commit rather than creating another. GitHub has no transaction spanning all these requests: concurrent external branch changes can leave an approved fix branch without a completed PR. Failures are reported, without automatic rollback or merging.
 
 References: [Git trees and permissions](https://docs.github.com/en/rest/git/trees#create-a-tree), [PR creation](https://docs.github.com/en/rest/pulls/pulls#create-a-pull-request), [Git references](https://docs.github.com/en/rest/git/refs), [LangGraph interrupt/resume](https://docs.langchain.com/oss/python/langgraph/interrupts).
 
@@ -140,13 +128,13 @@ Actual verification on November 24, 2026:
 | Live snippet validation | Python syntax passed; static coverage partial; existing repository tests skipped; no GitHub destination or writes |
 | Browser QA with intercepted synthetic API responses | Actual Monaco comparison/highlighting, diff, light/dark themes, 390px layout, confirmation, cancellation, rejection, returned PR URL; no runtime exceptions |
 | Real GitHub write operations | Not performed; write paths tested with mocks only |
-| Real Docker repository test execution | Not performed; Docker unavailable on this machine |
+| Repository test execution | Disabled; reported as skipped |
 
 The existing FastMCP dependency still emits an Authlib deprecation warning. No application rebuild was performed.
 
 Live generative quality and preservation of all business behavior cannot be guaranteed. This remains a local single-user app without multi-user authentication or user-scoped approval ownership. Bind to localhost; add an authenticated gateway before sharing. Fix proposals/source are stored locally and sent to the configured Groq service. No real GitHub writes are performed during development verification.
 
-Modified areas: existing review graph, database/models, GitHub reader, Groq service, schemas, config, application lifespan and requirements; new focused fix graph/service/validator/GitHub writer/routes; existing review UI/editor/copy control/API/styles and new `FixPanel`; backend fix tests, frontend regressions, sandbox Dockerfile and documentation. The project is extended, not replaced.
+Modified areas: existing review graph, database/models, GitHub reader, Groq service, schemas, config, application lifespan and requirements; new focused fix graph/service/validator/GitHub writer/routes; existing review UI/editor/copy control/API/styles and new `FixPanel`; backend fix tests, frontend regressions and documentation. The project is extended, not replaced.
 
 Implementation file inventory (relative to project root):
 
@@ -168,7 +156,6 @@ backend/app/services/groq_service.py
 backend/app/services/review_service.py
 backend/requirements.txt
 backend/.env.example
-backend/sandbox.Dockerfile
 backend/tests/conftest.py
 backend/tests/test_fixes.py
 backend/tests/test_github.py

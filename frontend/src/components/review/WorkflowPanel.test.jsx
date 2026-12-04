@@ -60,10 +60,10 @@ describe("Live workflow", () => {
     await waitFor(() => expect(watchWorkflow).toHaveBeenCalled());
     act(() => {
       connection("Connected");
-      event({review_id: "run-1", timestamp: 102, stage: {key: "tests", label: "Running Docker sandbox tests", status: "Skipped", detail: "Docker unavailable"}, metrics: {files_analyzed: 2, issues_detected: 3, context_sources: ["rules.md@0"], tests: [{name: "Existing tests", status: "skipped", detail: "Docker unavailable"}]}}, 2);
+      event({review_id: "run-1", timestamp: 102, stage: {key: "tests", label: "Checking repository test availability", status: "Skipped", detail: "Repository test execution is disabled."}, metrics: {files_analyzed: 2, issues_detected: 3, context_sources: ["rules.md@0"], tests: [{name: "Existing tests", status: "skipped", detail: "Repository test execution is disabled."}]}}, 2);
     });
     expect(screen.getByText("Skipped", {selector: ".stage-status"})).toBeInTheDocument();
-    expect(screen.getAllByText("Docker unavailable").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Repository test execution is disabled.").length).toBeGreaterThan(0);
     expect(screen.getByText("rules.md@0")).toBeInTheDocument();
     expect(screen.getByText("Unavailable", {selector: ".workflow-metrics strong"})).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/\$|estimated cost/i);

@@ -35,7 +35,7 @@ LABELS = {
     "save": "Saving review results",
     "fixes": "Generating suggested fixes",
     "fix_validation": "Validating proposed fixes",
-    "tests": "Running Docker sandbox tests",
+    "tests": "Checking repository test availability",
     "approval": "Awaiting human approval",
     "publish_review": "Publishing GitHub review",
     "publish_fix": "Creating approved fix pull request",
@@ -228,7 +228,6 @@ def create_run(mode):
                 "ruff": bool(shutil.which("ruff")),
                 "semgrep": bool(shutil.which("semgrep")),
             },
-            "docker_available": bool(shutil.which("docker")),
         },
     )
     return run_id

@@ -69,7 +69,7 @@ def setup_fix(client, monkeypatch):
     monkeypatch.setattr(fix_validation, "scan_code", AsyncMock(return_value=([], [])))
     monkeypatch.setattr(
         fix_validation,
-        "sandbox_tests",
+        "repository_tests",
         AsyncMock(
             return_value=[
                 {
@@ -531,8 +531,9 @@ def test_new_static_finding_blocks_fix(setup_fix, github, monkeypatch):
 async def test_literal_comparison_repair_passes_real_ruff_without_changing_branches(
     monkeypatch,
 ):
-    import shutil
     import ast
+    import shutil
+
     from app.services.analysis_service import scan_code
 
     if not shutil.which("ruff"):
@@ -754,15 +755,22 @@ def test_unlocated_finding_is_not_automatically_fixed(setup_fix):
     assert prepare(setup_fix)["status"] == "Failed"
 
 
-def test_sandbox_unavailable_is_honest_and_never_executes_code(monkeypatch):
-    monkeypatch.setattr(fix_validation.shutil, "which", lambda _: None)
-    command = AsyncMock()
-    monkeypatch.setattr(fix_validation, "docker_command", command)
+@pytest.mark.parametrize("source", [None, SOURCE])
+def test_repository_tests_are_skipped_without_executing_code(monkeypatch, source):
+    command = AsyncMock(side_effect=AssertionError("Repository code must not run"))
+    fetch = AsyncMock(side_effect=AssertionError("No test snapshot is needed"))
+    monkeypatch.setattr(asyncio, "create_subprocess_exec", command)
+    monkeypatch.setattr(GitHubFixClient, "validation_snapshot", fetch)
     checks = asyncio.run(
-        fix_validation.sandbox_tests({"source": SOURCE}, [{"language": "python"}])
+        fix_validation.repository_tests({"source": source}, [{"language": "python"}])
     )
     assert checks[0]["status"] == "skipped"
+    if source is None:
+        assert "no repository test suite" in checks[0]["detail"]
+    else:
+        assert "disabled" in checks[0]["detail"]
     command.assert_not_awaited()
+    fetch.assert_not_awaited()
 
 
 def test_expired_worker_lease_can_be_recovered(setup_fix):
@@ -821,7 +829,7 @@ def test_invalid_llm_json_has_a_bounded_schema_repair(monkeypatch):
 def test_failed_existing_tests_block_approval(setup_fix, monkeypatch):
     monkeypatch.setattr(
         fix_validation,
-        "sandbox_tests",
+        "repository_tests",
         AsyncMock(
             return_value=[
                 {
@@ -900,42 +908,6 @@ def test_review_deletion_revokes_unused_approval(setup_fix, github):
     )
     asyncio.run(fix_service.process_one())
     assert not writes(github)
-
-
-def test_sandbox_invocation_is_isolated_and_runs_baseline_and_corrected(monkeypatch):
-    monkeypatch.setattr(fix_validation.shutil, "which", lambda _: "docker")
-    snapshot = {
-        "main.py": ORIGINAL,
-        "tests/test_main.py": "def test_example():\n    assert True\n",
-    }
-    monkeypatch.setattr(
-        GitHubFixClient, "validation_snapshot", AsyncMock(return_value=(snapshot, None))
-    )
-    calls = []
-
-    async def command(*args, **kwargs):
-        calls.append(args)
-        return 0, "Mocked isolated pytest output: 1 passed"
-
-    monkeypatch.setattr(fix_validation, "docker_command", command)
-    checks = asyncio.run(
-        fix_validation.sandbox_tests(
-            {"source": SOURCE},
-            [{"path": "main.py", "language": "python", "corrected": CORRECTED}],
-        )
-    )
-    assert [v["name"] for v in checks] == ["Baseline tests", "Corrected tests"]
-    runs = [args for args in calls if args[0] == "run"]
-    assert len(runs) == 2
-    for args in runs:
-        assert (
-            "--network=none" in args
-            and "--read-only" in args
-            and "--cap-drop=ALL" in args
-        )
-        assert "--user=65534:65534" in args and "--pull=never" in args
-        assert "--security-opt=no-new-privileges" in args
-        assert not any("GROQ_API_KEY" in arg or "GITHUB_TOKEN" in arg for arg in args)
 
 
 @pytest.mark.parametrize("status", [401, 403, 404, 409, 422, 500])
@@ -1402,6 +1374,7 @@ def test_existing_fix_database_migrates_without_changing_old_approvals(
     tmp_path, monkeypatch
 ):
     from sqlalchemy import create_engine, text
+
     from app.database import db
 
     legacy = create_engine("sqlite:///" + (tmp_path / "legacy.db").as_posix())
@@ -1585,4 +1558,181 @@ def test_rejected_merge_proposal_has_no_github_writes(setup_fix, github):
     workflow = prepare(setup_fix)
     assert decision(setup_fix, workflow, "reject").status_code == 200
     asyncio.run(fix_service.process_one())
+    assert not writes(github)
+
+
+@pytest.mark.asyncio
+async def test_generation_excludes_unlocated_findings_and_preserves_ids(setup_fix):
+    from app.agents.fix_agent import generate
+
+    workflow = fix_service.enqueue_fix(setup_fix["review_id"])
+    findings = [{**ISSUE, "line": None}, ISSUE, {**ISSUE, "file": "other.py"}]
+    generated = FixPlan(
+        files=[
+            {
+                "path": "main.py",
+                "code": CORRECTED,
+                "issue_ids": [1],
+                "explanation": "Validate divisor.",
+            }
+        ],
+        skipped_issues=[],
+    )
+    setup_fix["generate"].return_value = generated
+    output = await generate(
+        {
+            "workflow_id": workflow.id,
+            "snapshot": {
+                "files": [{"path": "main.py", "code": ORIGINAL, "language": "python"}]
+            },
+            "findings": findings,
+            "attempt": 0,
+        }
+    )
+    payload = setup_fix["generate"].call_args.args[0]
+    assert [issue["issue_id"] for issue in payload["issues"]] == [1]
+    assert output["plan"]["files"][0]["issue_ids"] == [1]
+    assert {issue["issue_id"] for issue in output["plan"]["skipped_issues"]} == {0, 2}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "issue_id, finding, expected",
+    [
+        (4, ISSUE, "Issue 4: unknown issue ID"),
+        (-1, ISSUE, "Issue -1: unknown issue ID"),
+        (0, {**ISSUE, "file": "other.py"}, "belongs to 'other.py'"),
+        (0, {**ISSUE, "line": None}, "Issue 0: has no valid source line"),
+        (0, {**ISSUE, "line": 99}, "Issue 0: has no valid source line"),
+    ],
+)
+async def test_invalid_issue_reference_reports_repair_feedback(
+    issue_id, finding, expected
+):
+    plan = FixPlan(
+        files=[
+            {
+                "path": "main.py",
+                "code": CORRECTED,
+                "issue_ids": [issue_id],
+                "explanation": "Validate divisor.",
+            }
+        ],
+        skipped_issues=[],
+    )
+    snapshot = {"files": [{"path": "main.py", "code": ORIGINAL, "language": "python"}]}
+    with pytest.raises(ServiceError, match=expected):
+        await fix_validation.validate_plan(snapshot, [finding], plan)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("regression", [False, True])
+async def test_verification_receives_error_contract_and_still_blocks_regressions(
+    setup_fix, regression
+):
+    contract = {
+        "path": "API.md",
+        "content": "divide(a, 0) must raise ValueError; nonzero divisors retain normal division.",
+    }
+    snapshot = {
+        "files": [{"path": "main.py", "language": "python", "code": ORIGINAL}],
+        "documents": [contract],
+        "instructions": "Preserve the documented invalid-input contract.",
+    }
+    setup_fix["verify"].return_value = FixVerification(
+        issues=[
+            {
+                "issue_id": 0,
+                "verdict": "fixed",
+                "evidence": "The zero-divisor guard implements the requested ValueError contract.",
+            }
+        ],
+        behavior_preserved=not regression,
+        unintended_changes=["Valid nonzero division results changed."]
+        if regression
+        else [],
+    )
+    plan = setup_fix["generate"].return_value
+    proposal = await fix_validation.validate_plan(snapshot, [ISSUE], plan)
+    payload = setup_fix["verify"].call_args.args[0]
+    assert payload["documents"] == [contract]
+    assert payload["instructions"] == snapshot["instructions"]
+    assert payload["issues"][0]["description"] == ISSUE["description"]
+    assert proposal["valid"] is not regression
+    assert proposal["verification"]["behavior_preserved"] is not regression
+    if regression:
+        assert (
+            "Independent verification: Valid nonzero division results changed."
+            in proposal["errors"]
+        )
+
+
+@pytest.mark.parametrize("stale_reads", [2, 20])
+def test_merge_handles_delayed_pr_head_without_repeating_writes(
+    setup_fix, github, monkeypatch, stale_reads
+):
+    workflow = prepare(setup_fix)
+    assert merge_decision(setup_fix, workflow).status_code == 200
+    original_request = GitHubFixClient.request
+    observed = 0
+
+    async def delayed(self, method, path, **kwargs):
+        nonlocal observed
+        response = await original_request(self, method, path, **kwargs)
+        if (
+            method == "GET"
+            and path == "/repos/acme/repo/pulls/1"
+            and github["source_sha"] == "c" * 40
+            and not github["merged"]
+            and observed < stale_reads
+        ):
+            observed += 1
+            response["head"]["sha"] = SOURCE["sha"]
+        return response
+
+    monkeypatch.setattr(GitHubFixClient, "request", delayed)
+    asyncio.run(fix_service.process_one())
+    row = fix_service.get_workflow(workflow["id"])
+    if stale_reads > 4:
+        assert row.status == "Failed"
+        assert "has not yet updated the PR head" in row.error
+        assert not any(call[0] == "PUT" for call in writes(github))
+        observed = stale_reads
+        assert setup_fix["client"].post(f"/api/fixes/{row.id}/retry").status_code == 202
+        asyncio.run(fix_service.process_one())
+        row = fix_service.get_workflow(row.id)
+    assert row.status == "Pull Request Merged", row.error
+    assert len([call for call in writes(github) if call[0] == "PATCH"]) == 1
+    assert len([call for call in writes(github) if call[0] == "PUT"]) == 1
+    assert (
+        len([call for call in writes(github) if call[1].endswith("/git/commits")]) == 1
+    )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("changed", ["pr_head", "branch_ref", "source_identity"])
+async def test_pr_head_wait_never_accepts_unapproved_changes(
+    setup_fix, github, monkeypatch, changed
+):
+    row = fix_service.enqueue_fix(setup_fix["review_id"])
+    row = fix_service.update_workflow(row.id, commit_sha="c" * 40)
+    github["source_sha"] = "c" * 40
+    original_request = GitHubFixClient.request
+
+    async def stale(self, method, path, **kwargs):
+        response = await original_request(self, method, path, **kwargs)
+        if path == "/repos/acme/repo/pulls/1":
+            response["head"]["sha"] = (
+                "e" * 40 if changed == "pr_head" else SOURCE["sha"]
+            )
+            if changed == "source_identity":
+                response["head"]["ref"] = "another-branch"
+        if changed == "branch_ref" and "/git/ref/heads/" in path:
+            response["object"]["sha"] = "e" * 40
+        return response
+
+    monkeypatch.setattr(GitHubFixClient, "request", stale)
+    async with GitHubFixClient(SOURCE) as client:
+        with pytest.raises(ServiceError, match="changed"):
+            await client.verify_pr(row, row.commit_sha)
     assert not writes(github)

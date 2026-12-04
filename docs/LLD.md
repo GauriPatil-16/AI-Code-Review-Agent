@@ -120,6 +120,6 @@ Target: complete a small review within 90 seconds; hard limit 210 seconds. No la
 
 Groq remains primary, with optional configured Gemini fallback. Browser login uses the existing masked token form, encrypted credential storage, owner-bound cookies and CSRF protection; OAuth endpoints remain compatible. See the README for the complete auth, workflow-event, fix/selection/decision/merge and comment-publication route inventory. The basic contracts above remain available.
 
-The review context path runs indexing/retrieval in a separate process with a 30-second timeout. Native failures are contained and reported through the existing warning path. Supported repository tests may execute only in the optional Docker sandbox during fix validation. GitHub publication requires exact human approval; merging requires its separate target confirmation.
+The review context path runs indexing/retrieval in a separate process with a 30-second timeout. Native failures are contained and reported through the existing warning path. Repository tests are marked skipped during fix validation; submitted repository code is not executed. GitHub publication requires exact human approval; merging requires its separate target confirmation.
 
 For this Windows laptop use the root `.venv_clean` and `start-backend.ps1`; do not use the copied old-laptop environment. Current test counts and limitations live in the README rather than historical delivery notes.

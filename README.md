@@ -44,7 +44,7 @@ This project brings retrieval, static checks, AI analysis, history, and approved
 | Progress | Persisted stage events, SSE reconnect/replay, polling fallback |
 | Fix workspace | Monaco original/corrected comparison, line-linked issues, file selection, validation |
 | Approved GitHub operations | Inline comments and summary; source-branch updates; separate fix PRs; separately confirmed merging |
-| Sandbox tests | Optional bounded Python repository tests during fix validation, using restricted Docker execution |
+| Repository tests | Marked skipped; fix validation does not execute submitted repository code |
 | Assistant | Explain, find bugs, fix, optimize, refactor, generate unit tests, review security |
 | History | Search, language filtering, pagination, inspection, Markdown export, confirmed deletion |
 | GitHub connection | Masked token entry, encrypted backend storage, cookie sessions, optional OAuth compatibility |
@@ -64,7 +64,7 @@ Generated tests are suggestions. Generating tests does not execute them. Skipped
 | AI | Groq SDK; optional Gemini REST fallback |
 | GitHub | REST API through HTTPX; HMAC webhook validation |
 | Storage | SQLite, SQLAlchemy, local Chroma |
-| Analysis and isolation | Ruff, optional Semgrep, Python AST validation, subprocesses, optional Docker |
+| Analysis and isolation | Ruff, optional Semgrep, Python AST validation, subprocesses |
 | Integration | FastMCP stdio server |
 | Tests | pytest, pytest-asyncio, pytest-cov, Vitest, React Testing Library, ESLint |
 
@@ -87,7 +87,7 @@ flowchart LR
     Review --> DB[(SQLite history and events)]
     Services --> Fix[LangGraph fixes]
     Fix --> AI
-    Fix --> Docker[Optional Docker Python tests]
+    Fix --> Tests[Repository tests explicitly skipped]
     Fix --> DB
     Services --> Approval[Exact human approval checks]
     Approval -->|Comments, commits, PRs, optional merge| GH
@@ -114,7 +114,7 @@ flowchart TD
     Save --> Issues{Findings exist?}
     Issues -->|Yes| Queue[Queue automatic fix proposal]
     Queue --> Fix[Generate and validate candidate fixes]
-    Fix --> Tests[Docker tests or disclosed skipped checks]
+    Fix --> Tests[Report repository tests as skipped]
     Tests --> Select[Inspect and select files]
     Select --> Approve{Explicit publication approval?}
     Approve -->|No| Local[Keep local proposal or reject]
@@ -146,7 +146,6 @@ ai-code-review-agent/
 |   |-- fixture-commit.json
 |   `-- pricing.json           # Dated reference rates, not invoices
 |-- start-backend.ps1          # Windows launcher with project-relative paths
-|-- compose.yaml               # Optional application container packaging
 |-- .gitignore
 |-- backend/
 |   |-- app/
@@ -165,10 +164,7 @@ ai-code-review-agent/
 |   |-- .env                   # PRIVATE existing settings; Git-ignored
 |   |-- .env.example
 |   |-- requirements.txt
-|   |-- pytest.ini
-|   |-- Dockerfile
-|   |-- sandbox.Dockerfile
-|   `-- .dockerignore
+|   `-- pytest.ini
 |-- frontend/
 |   |-- src/
 |   |   |-- pages/             # Five application screens
@@ -185,9 +181,7 @@ ai-code-review-agent/
 |   |-- vite.config.js
 |   |-- eslint.config.js
 |   |-- index.html
-|   |-- .env.example
-|   |-- Dockerfile
-|   `-- .dockerignore
+|   `-- .env.example
 `-- docs/
     |-- SPEC.md                # Implemented scope and objectives
     |-- ARCHITECTURE.md        # Components and data flow
@@ -207,7 +201,6 @@ Generated virtual environments, node_modules, dist, caches, logs, and .local-run
 - A Vite-7-compatible Node runtime; the project was developed for Node 22.12+/24 and is currently tested on this laptop's Node 26.
 - Groq API access; GitHub access for authenticated PR operations.
 - Microsoft Visual C++ x64 Redistributable for native Chroma dependencies. Runtime 14.52.37029 is installed on this laptop.
-- Docker is optional, needed for sandbox tests/container execution only.
 
 Keep existing backend/.env, frontend/.env, and all backend/data. Preserve GITHUB_SESSION_KEY with database backups: it decrypts the stored token. Never overwrite private settings with an example file. Moving project files does not transfer browser cookies.
 
@@ -261,8 +254,6 @@ Backend settings load from backend/.env independently of the launch directory. O
 | CORS_ORIGINS | JSON list permitting localhost and 127.0.0.1 on port 5173 by default |
 | PROVIDER_TIMEOUT / REVIEW_TIMEOUT / SCANNER_TIMEOUT | 60 / 210 / 25 seconds |
 | FIX_MAX_ATTEMPTS | 2 |
-| FIX_SANDBOX_IMAGE | code-review-sandbox:local |
-| FIX_TEST_TIMEOUT | 60 seconds |
 | FIX_WORKER_ENABLED | true; controls queued proposal processing |
 
 Frontend settings are public, build-time configuration:
@@ -308,17 +299,7 @@ npm.cmd run dev
 
 Open **[http://localhost:5173](http://localhost:5173)**. API health and documentation are served on backend port 8000. Reuse existing processes if both services are running; avoid duplicate launches. Stop a terminal-owned service with Ctrl+C.
 
-### Optional Docker execution
-
-The existing packaging starts from the root using `docker compose up --build`. Its named review-data volume is separate from this laptop's backend/data; switching to Docker does not import local history. Do not remove that volume to troubleshoot the app. Docker execution has not been verified on this laptop.
-
-Prepare the separate optional Python sandbox image with:
-
-```powershell
-docker build -f backend/sandbox.Dockerfile -t code-review-sandbox:local backend
-```
-
-The runner requires an existing trusted image and never pulls one during review. Application containers do not automatically provide a Docker daemon inside the backend container.
+The application runs locally using the Python environment and npm. Repository test execution during fix validation is disabled and reported as skipped. Syntax checks, static analysis and independent AI verification remain enabled.
 
 ## API documentation
 
@@ -400,7 +381,7 @@ Use a small PR in a repository you control. Simulated test fixtures demonstrate 
 - Browser sessions use HttpOnly/SameSite cookies, rotation, owner binding, trusted Origin checks, and CSRF validation. Use HTTPS beyond loopback development.
 - GitHub source URLs are validated; integration calls use fixed hosts rather than arbitrary raw URLs.
 - Bodies, source coverage, subprocess output and execution time are bounded.
-- Static scanners do not execute submitted source. Optional repository tests use Docker with no network, read-only source/root filesystem, a non-root identity, resource limits and dropped capabilities.
+- Static scanners do not execute submitted source. Repository tests are marked skipped; submitted repository code is not executed on the host.
 - The review context worker has process isolation and a timeout to contain native failures.
 - Comments/fixes need backend-verified approval. Altered proposals, moved source, duplicate requests and uncertain publications receive separate checks.
 - Prompt separation and schema validation reduce injection/malformed-output risk; they do not guarantee model correctness.
@@ -485,11 +466,13 @@ Executed on the existing Windows installation using Python 3.11.9, Node 26.13.1 
 | Documentation | Internal file links and section anchors checked; existing screenshots inspected before inclusion |
 | Application behavior | No backend/frontend source, imports, business logic, API behavior or theme/layout changes in this pass |
 
-Comment writes, commits, PR creation and merges were verified through the existing mocked approval/publication suites, not by modifying live repositories. Browser interaction is covered by the 101 frontend tests; the embedded screenshots are earlier QA captures, not a new visual regression run. The production bundle was not rebuilt in this pass. Docker execution and real native-Windows Semgrep scanning remain unverified/unavailable here. FastMCP emits an Authlib deprecation warning; the suite passes.
+Comment writes, commits, PR creation and merges were verified through the existing mocked approval/publication suites, not by modifying live repositories. Browser interaction is covered by the 101 frontend tests; the embedded screenshots are earlier QA captures, not a new visual regression run. The production bundle was not rebuilt in this pass. Real native-Windows Semgrep scanning remains unverified/unavailable here. FastMCP emits an Authlib deprecation warning; the suite passes.
 
 Organization changes are limited to documentation/screenshots and exclusion patterns for generated virtual environments, caches and logs. Existing data, environment files, generated environments and important files were not deleted. Nothing was pushed to GitHub.
 
 ## Troubleshooting and limitations
+
+Extensionless text files are also reviewable when GitHub supplies a text patch. Clear Python definitions/imports are detected by parsing without execution; other extensionless text uses the general AI review path. Hidden extensionless files, binary/empty content and deleted files are excluded. If no files qualify, the error includes file-specific omission reasons.
 
 | Symptom / boundary | Explanation and action |
 | --- | --- |
@@ -500,7 +483,7 @@ Organization changes are limited to documentation/screenshots and exclusion patt
 | Context slow/unavailable | Worker timeout is 30 seconds; failures are disclosed and review continues without retrieved context |
 | Provider/model/quota error | Check private settings and account access; Settings metadata access does not prove generation quota |
 | Semgrep missing on Windows | Requirements omit Semgrep on native Windows; use a suitable Linux/container setup for real scans |
-| Sandbox tests skipped | Require Docker, existing trusted image, supported Python source, and discoverable tests |
+| Repository tests skipped | Repository test execution is disabled; source checks and AI verification remain available |
 | PR coverage | First 100 metadata entries; up to 8 text files, 20,000 characters/file and 60,000 total; omissions disclosed |
 | RAG coverage | Changed/supplied files and available guidelines; lexical retrieval, no full tree-sitter index or reranker |
 | Webhook delivery | Requires reachable endpoint and secret; scheduling is in-process without durable delivery retries |
@@ -553,5 +536,5 @@ Live benchmark: **30/30 completed**, status `completed`. Seeded-label precision 
 
 Mean review time per completed synthetic PR: **5.601 s**. Mean list-price model-cost estimate: **$0.000489 USD**. Timing excludes GitHub acquisition and downstream fixes; cost uses observed provider tokens and documented rates, not invoices.
 
-[Test cases and expected outputs](TEST_CASES.md) Â· [Actual evaluation report and limitations](EVALUATION_REPORT.md) Â· [Standalone known-bug repository](evaluation/bug-repository/README.md). Live Docker execution is skipped when prerequisites are absent; mocked flags are not a real isolation pass. Hosted PR writes and human-adjudicated accuracy remain separate checks.
+[Test cases and expected outputs](TEST_CASES.md) Â· [Actual evaluation report and limitations](EVALUATION_REPORT.md) Â· [Standalone known-bug repository](evaluation/bug-repository/README.md). Repository tests are explicitly skipped; validation does not execute repository code. Hosted PR writes and human-adjudicated accuracy remain separate checks.
 <!-- evaluation-results:end -->

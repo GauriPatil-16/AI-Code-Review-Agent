@@ -82,7 +82,6 @@ export default function WorkflowPanel({ reviewId, initial = null, onComplete, on
         <span>Files analyzed: <strong>{metrics.files_analyzed ?? "Not yet recorded"}</strong></span>
         <span>Issues detected: <strong>{metrics.issues_detected ?? "Not yet recorded"}</strong></span>
         {Object.entries(metrics.scanners || {}).map(([tool, available]) => <span key={tool}>{tool}: <strong>{available ? "Available" : "Unavailable"}</strong></span>)}
-        {metrics.docker_available != null && <span>Docker: <strong>{metrics.docker_available ? "Available" : "Unavailable"}</strong></span>}
         {metrics.ai_provider && <span>AI provider: <strong>{metrics.ai_provider}</strong>{metrics.fallback_used ? " (fallback used)" : ""}</span>}
         {metrics.tokens?.total_tokens != null && <span>Provider-reported tokens: <strong>{metrics.tokens.total_tokens}</strong></span>}
       </div>

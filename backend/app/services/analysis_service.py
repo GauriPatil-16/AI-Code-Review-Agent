@@ -109,7 +109,7 @@ async def scan_code(
                     )
         if not shutil.which("semgrep"):
             warnings.append(
-                "Semgrep unavailable; security scan skipped. On Windows use Docker or WSL."
+                "Semgrep unavailable; security scan skipped. On Windows use WSL."
             )
         else:
             config = Path(temp) / "rules.yaml"

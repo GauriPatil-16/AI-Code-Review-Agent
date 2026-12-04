@@ -88,7 +88,7 @@ const sample = {
   ],
   warnings: [
     "RAG skipped: no repository context provided.",
-    "Semgrep unavailable; security scan skipped. On Windows use Docker or WSL.",
+    "Semgrep unavailable; security scan skipped. On Windows use WSL.",
   ],
   context_sources: ["guidelines.md@0"],
 };
@@ -634,7 +634,7 @@ describe("Automatic fixes and human approval", () => {
         diff: "--- a/main.py\n+++ b/main.py\n@@ -1 +1,2 @@\n+if b == 0: raise ValueError()\n return a / b\n" }],
       addressed_issues: [{ issue_id: 0, title: "Zero divisor", line: 1 }], remaining_issues: [],
       validation: [{ name: "Python syntax", status: "passed", detail: "Parsed without execution." },
-        { name: "Existing tests", status: "skipped", detail: "Docker unavailable; tests were not run." }],
+        { name: "Existing tests", status: "skipped", detail: "Repository test execution is disabled." }],
       errors: [], skipped_issues: [],
     },
   };
@@ -647,7 +647,7 @@ describe("Automatic fixes and human approval", () => {
     expect(screen.getByText("Git-style diff with line numbers")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Issues addressed" })).toBeInTheDocument();
     expect(screen.getByText("skipped", { selector: ".validation-status" })).toBeInTheDocument();
-    expect(screen.getByText("Docker unavailable; tests were not run.")).toBeInTheDocument();
+    expect(screen.getByText("Repository test execution is disabled.")).toBeInTheDocument();
     expect(document.documentElement.dataset.theme).toBe(theme);
     expect(api.decideFix).not.toHaveBeenCalled();
   });

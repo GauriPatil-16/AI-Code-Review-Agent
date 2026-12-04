@@ -1,19 +1,16 @@
-"""Nonexecuting validation plus optional, restricted Docker-only test execution."""
+"""Validate proposed fixes without executing submitted repository code."""
 
 import ast
 import asyncio
 import difflib
-import shutil
-import tempfile
 import io
+import tempfile
 import tokenize
 from collections import Counter
 from pathlib import Path
-from uuid import uuid4
 
-from app.core.config import get_settings
 from app.services.analysis_service import scan_code
-from app.services.github_fix_service import GitHubFixClient, safe_path
+from app.services.github_fix_service import safe_path
 from app.services.groq_service import GroqService, ServiceError
 
 
@@ -21,39 +18,12 @@ def result(name, status, detail):
     return {"name": name, "status": status, "detail": detail}
 
 
-async def docker_command(*args, timeout=15):
-    process = await asyncio.create_subprocess_exec(
-        shutil.which("docker") or "docker",
-        *args,
-        stdout=asyncio.subprocess.PIPE,
-        stderr=asyncio.subprocess.STDOUT,
-    )
-
-    async def collect():
-        output, total = bytearray(), 0
-        while chunk := await process.stdout.read(4096):
-            total += len(chunk)
-            if total > 1_000_000:
-                raise RuntimeError("Sandbox output limit exceeded")
-            output.extend(chunk[: max(0, 12000 - len(output))])
-        await process.wait()
-        return process.returncode, output.decode("utf-8", errors="replace")
-
-    try:
-        return await asyncio.wait_for(collect(), timeout)
-    except BaseException:
-        if process.returncode is None:
-            process.kill()
-            await process.wait()
-        raise
-
-
-async def sandbox_tests(snapshot, corrected):
+async def repository_tests(snapshot, corrected):
     from app.services.workflow_service import begin, end
 
     started = await asyncio.to_thread(begin, "tests")
     try:
-        checks = await _sandbox_tests(snapshot, corrected)
+        checks = await _repository_tests(snapshot, corrected)
         status = (
             "Skipped"
             if all(c["status"] == "skipped" for c in checks)
@@ -78,142 +48,19 @@ async def sandbox_tests(snapshot, corrected):
                 "tests",
                 started,
                 "Failed",
-                "Sandbox check failed or was interrupted.",
+                "Repository test reporting failed or was interrupted.",
             )
         )
         raise
 
 
-async def _sandbox_tests(snapshot, corrected):
-    if not snapshot.get("source"):
-        return [
-            result(
-                "Existing tests",
-                "skipped",
-                "Pasted snippets have no repository test suite attached.",
-            )
-        ]
-    if any(f["language"] != "python" for f in corrected):
-        return [
-            result(
-                "Existing tests",
-                "skipped",
-                "The isolated test runner currently supports Python repositories only.",
-            )
-        ]
-    if not shutil.which("docker"):
-        return [
-            result(
-                "Existing tests",
-                "skipped",
-                "Docker is unavailable. Repository code was not executed on the host.",
-            )
-        ]
-    try:
-        code, _ = await docker_command(
-            "image", "inspect", get_settings().fix_sandbox_image
-        )
-        if code:
-            return [
-                result(
-                    "Existing tests",
-                    "skipped",
-                    "The trusted local test image is unavailable; no image was pulled or repository command run.",
-                )
-            ]
-        async with GitHubFixClient(snapshot["source"]) as github:
-            files, warning = await github.validation_snapshot()
-        if files is None:
-            return [result("Existing tests", "skipped", warning)]
-        tests = [
-            p
-            for p in files
-            if Path(p).name.startswith("test_") or Path(p).name.endswith("_test.py")
-        ]
-        if not tests:
-            return [
-                result(
-                    "Existing tests",
-                    "skipped",
-                    "No existing Python tests were found in the bounded repository snapshot.",
-                )
-            ]
-        statuses = []
-        for label, changes in (("Baseline tests", []), ("Corrected tests", corrected)):
-            with tempfile.TemporaryDirectory(prefix="fix-tests-") as temp:
-                for name, content in files.items():
-                    path = Path(temp) / safe_path(name)
-                    path.parent.mkdir(parents=True, exist_ok=True)
-                    path.write_text(content, encoding="utf-8", newline="")
-                for file in changes:
-                    path = Path(temp) / safe_path(file["path"])
-                    path.parent.mkdir(parents=True, exist_ok=True)
-                    path.write_text(file["corrected"], encoding="utf-8", newline="")
-                container = "review-fix-tests-" + uuid4().hex
-                try:
-                    code, output = await docker_command(
-                        "run",
-                        "--rm",
-                        "--name",
-                        container,
-                        "--pull=never",
-                        "--network=none",
-                        "--read-only",
-                        "--cap-drop=ALL",
-                        "--security-opt=no-new-privileges",
-                        "--pids-limit=64",
-                        "--memory=256m",
-                        "--cpus=1",
-                        "--user=65534:65534",
-                        "--tmpfs",
-                        "/tmp:rw,nosuid,nodev,size=64m",
-                        "--workdir=/workspace",
-                        "--mount",
-                        f"type=bind,source={temp},target=/workspace,readonly",
-                        "--env=HOME=/tmp",
-                        "--env=PYTHONDONTWRITEBYTECODE=1",
-                        "--env=PYTEST_DISABLE_PLUGIN_AUTOLOAD=1",
-                        "--entrypoint=python",
-                        get_settings().fix_sandbox_image,
-                        "-m",
-                        "pytest",
-                        "-q",
-                        "--disable-warnings",
-                        "-p",
-                        "no:cacheprovider",
-                        *tests,
-                        timeout=get_settings().fix_test_timeout,
-                    )
-                    statuses.append(
-                        result(
-                            label,
-                            "passed" if code == 0 else "failed",
-                            output[-12000:] or f"pytest exited {code}.",
-                        )
-                    )
-                except (TimeoutError, OSError, RuntimeError):
-                    statuses.append(
-                        result(
-                            label,
-                            "failed",
-                            "The isolated test run failed, timed out or exceeded its output limit.",
-                        )
-                    )
-                finally:
-                    # This generated container name cannot identify a user's other container.
-                    try:
-                        await docker_command("rm", "--force", container)
-                    except (OSError, TimeoutError, RuntimeError):
-                        pass
-        return statuses
-    except (ServiceError, OSError, TimeoutError, RuntimeError):
-        return [
-            result(
-                "Existing tests",
-                "skipped",
-                "The isolated test environment or bounded repository snapshot was unavailable. Tests were not run.",
-            )
-        ]
+async def _repository_tests(snapshot, corrected):
+    detail = (
+        "Pasted snippets have no repository test suite attached."
+        if not snapshot.get("source")
+        else "Repository test execution is disabled. Source was checked without executing repository code."
+    )
+    return [result("Existing tests", "skipped", detail)]
 
 
 def finding_key(f):
@@ -303,6 +150,19 @@ def assert_proposal_structure(proposal):
                 )
 
 
+def issue_reference_error(issue_id, findings, path, original):
+    """Explain why a finding cannot authorize a change to this source file."""
+    if issue_id < 0 or issue_id >= len(findings):
+        return f"Issue {issue_id}: unknown issue ID; use the supplied zero-based IDs."
+    finding = findings[issue_id]
+    if finding.get("file") != path:
+        return f"Issue {issue_id}: belongs to {finding.get('file')!r}, not {path!r}."
+    line = finding.get("line")
+    if type(line) is not int or not 1 <= line <= len(original["code"].splitlines()):
+        return f"Issue {issue_id}: has no valid source line in {path}; skip it with a reason."
+    return None
+
+
 async def validate_plan(snapshot, findings, plan):
     originals = {f["path"]: f for f in snapshot["files"]}
     files, checks, errors, claimed = [], [], [], set()
@@ -322,16 +182,13 @@ async def validate_plan(snapshot, findings, plan):
                 errors.append(f"{fixed.path}: no source changes were generated.")
                 continue
             ids = set(fixed.issue_ids)
-            if any(
-                i < 0
-                or i >= len(findings)
-                or findings[i].get("file") != fixed.path
-                or not findings[i].get("line")
-                for i in ids
-            ):
-                raise ServiceError(
-                    "Fix references unsupported, unlocated or unrelated issues.", 422
-                )
+            reference_errors = [
+                error
+                for i in sorted(ids)
+                if (error := issue_reference_error(i, findings, fixed.path, original))
+            ]
+            if reference_errors:
+                raise ServiceError(" ".join(reference_errors), 422)
             if Path(fixed.path).suffix and Path(fixed.path).suffix.lower() not in (
                 ".py",
                 ".js",
@@ -511,6 +368,7 @@ async def validate_plan(snapshot, findings, plan):
                 "files": files,
                 "issues": [{"issue_id": i, **findings[i]} for i in sorted(claimed)],
                 "context": snapshot.get("context", []),
+                "documents": snapshot.get("documents", []),
                 "instructions": snapshot.get("instructions", ""),
             }
         )
@@ -549,7 +407,7 @@ async def validate_plan(snapshot, findings, plan):
             )
         )
     if files and not errors:
-        tests = await sandbox_tests(snapshot, files)
+        tests = await repository_tests(snapshot, files)
         checks.extend(tests)
         if any(
             t["name"] == "Corrected tests" and t["status"] == "failed" for t in tests

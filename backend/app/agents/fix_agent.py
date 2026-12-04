@@ -10,7 +10,7 @@ from langgraph.types import Command, interrupt
 from app.core.config import get_settings
 from app.database.db import SessionLocal, engine
 from app.database.models import Review, ReviewSource
-from app.schemas.schemas import FixPlan
+from app.schemas.schemas import FixPlan, SkippedIssue
 from app.services.fix_service import (
     APPROVAL_MESSAGE,
     assert_approved,
@@ -18,7 +18,7 @@ from app.services.fix_service import (
     proposal_hash,
     update_workflow,
 )
-from app.services.fix_validation import validate_plan
+from app.services.fix_validation import issue_reference_error, validate_plan
 from app.services.github_fix_service import GitHubFixClient
 from app.services.groq_service import GroqService, ServiceError
 
@@ -53,13 +53,31 @@ async def generate(state):
     await asyncio.to_thread(
         update_workflow, state["workflow_id"], status="Generating Fixes"
     )
+    originals = {f["path"]: f for f in state["snapshot"]["files"]}
+    eligible, skipped = [], []
+    for i, finding in enumerate(state["findings"]):
+        path = finding.get("file")
+        reason = (
+            issue_reference_error(i, state["findings"], path, originals[path])
+            if path in originals
+            else f"Issue {i}: source file is not in the reviewed snapshot."
+        )
+        if reason:
+            skipped.append(SkippedIssue(issue_id=i, reason=reason))
+        else:
+            eligible.append({**finding, "issue_id": i})
+    if not eligible:
+        return {
+            "plan": FixPlan(files=[], skipped_issues=skipped).model_dump(),
+            "attempt": state["attempt"] + 1,
+        }
     plan = await GroqService().generate_fixes(
         {
             "files": state["snapshot"]["files"],
             "context": state["snapshot"].get("context", []),
             "documents": state["snapshot"].get("documents", []),
             "instructions": state["snapshot"].get("instructions", ""),
-            "issues": [{"issue_id": i, **f} for i, f in enumerate(state["findings"])],
+            "issues": eligible,
             "validation_feedback": state.get("proposal", {}).get("errors", []),
             "previous_attempt": state.get("plan"),
             "failed_checks": [
@@ -67,6 +85,17 @@ async def generate(state):
                 for check in state.get("proposal", {}).get("validation", [])
                 if check["status"] == "failed"
             ],
+        }
+    )
+    excluded_ids = {issue.issue_id for issue in skipped}
+    plan = plan.model_copy(
+        update={
+            "skipped_issues": [
+                issue
+                for issue in plan.skipped_issues
+                if issue.issue_id not in excluded_ids
+            ]
+            + skipped,
         }
     )
     return {"plan": plan.model_dump(), "attempt": state["attempt"] + 1}

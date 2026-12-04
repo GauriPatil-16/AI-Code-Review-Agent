@@ -17,7 +17,7 @@ Reduce routine review effort with static-analysis evidence, structured AI sugges
 | Context | Chroma lexical retrieval over bounded changed/supplied source and guidelines, with citations |
 | Progress | Persisted workflow stages, SSE replay/reconnect, polling fallback, restart recovery |
 | Fixes | Queued LangGraph proposals, bounded repair, syntax/interface/static/AI checks, file selection |
-| Tests | Optional existing Python tests in restricted Docker during fix validation; generated tests remain suggestions |
+| Tests | Repository tests are explicitly skipped during fix validation; generated tests remain suggestions |
 | Publication | Exact human approval for review comments, branch updates or a fix PR; separate confirmed merge target |
 | Authentication | Single-owner token connection, encrypted token storage, browser cookies/CSRF, optional OAuth compatibility |
 | Integration | Signed PR webhook scheduling and three FastMCP tools |
@@ -27,7 +27,7 @@ Reduce routine review effort with static-analysis evidence, structured AI sugges
 
 - Review generation does not publish comments or code. Selection in the comparison view is not publication approval.
 - Approved changes remain bound to validated files, proposal hashes and immutable source identities. Branch protection and GitHub permissions still apply.
-- Submitted code is not executed on the host. Supported repository tests may run in the optional restricted Docker runner.
+- Submitted code is not executed on the host. Repository test execution is disabled and reported as skipped.
 - The review context worker is isolated with a 30-second timeout. Failures are disclosed and can continue without retrieval.
 - Successful reviews are saved; provider failures do not create fabricated results. Background fixes have a separate lifecycle.
 - External AI receives submitted source/context. Source and encrypted credentials are sensitive local data.

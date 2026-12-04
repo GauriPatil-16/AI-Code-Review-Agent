@@ -25,6 +25,6 @@ if (-not $runtime) {
 }
 $env:PATH = (Split-Path -Parent $runtime) + ';' + $env:PATH
 # On Windows, Uvicorn reload mode selects SelectorEventLoop, which cannot run
-# asyncio subprocesses used by Ruff, repository context and Docker validation.
+# asyncio subprocesses used by Ruff and repository context.
 & $runtime -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 exit $LASTEXITCODE

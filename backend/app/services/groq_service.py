@@ -1,6 +1,6 @@
+import asyncio
 import json
 import logging
-import asyncio
 import re
 from types import SimpleNamespace
 
@@ -10,7 +10,7 @@ from pydantic import ValidationError
 
 from app.core.config import get_settings
 from app.prompts.assistant_prompts import assistant_system
-from app.prompts.review_prompts import REVIEW_SYSTEM
+from app.prompts.review_prompts import REVIEW_SYSTEM, SAFETY
 from app.prompts.test_prompts import TEST_SYSTEM
 from app.schemas.schemas import (
     AIReview,
@@ -19,7 +19,6 @@ from app.schemas.schemas import (
     FixPlan,
     FixVerification,
 )
-from app.prompts.review_prompts import SAFETY
 
 
 class ServiceError(Exception):
@@ -87,8 +86,9 @@ class GroqService:
                     max_completion_tokens=10000,
                     **options,
                 )
-            from app.services.workflow_service import record_usage
             import asyncio
+
+            from app.services.workflow_service import record_usage
 
             await asyncio.to_thread(record_usage, getattr(result, "usage", None))
             content = result.choices[0].message.content
@@ -346,8 +346,13 @@ class GroqService:
         return await self._fix_json(
             "Correct ONLY the identified, supported issues using the exact original files and supplied context. "
             "Preserve business logic, public interfaces, comments and unrelated formatting. "
+            "Behavior changes explicitly required by a supplied finding are permitted: preserve valid-input results "
+            "while correcting the reported invalid-input case. Preserve documented error/return conventions; "
+            "do not invent broader validation or change exception types outside the reported issue. "
             "Return complete corrected source, without Markdown fences, for changed existing files only. "
-            "Use the supplied zero-based issue IDs. Skip uncertain, unsupported or unlocated findings with a reason. "
+            "Use only the supplied issue_id values exactly; IDs may have gaps, so never renumber them or use list positions. "
+            "Each file may reference only supplied issues whose file matches its path. "
+            "Skip uncertain, unsupported or unlocated findings with a reason. "
             "Do not change dependency manifests, workflows, secrets, tests, or invent paths. "
             "Do not remove functionality to silence a finding. Use validation feedback to repair an invalid prior attempt. "
             "Resolve the exact scanner rule in failed_checks, not merely the reported line. "
@@ -369,6 +374,18 @@ class GroqService:
             "Do not trust the fix generator's claims. Mark unsupported or uncertain issues explicitly. "
             "Report unintended changes or lost business logic; behavior_preserved means unrelated behavior and interfaces remain intact. "
             "Changes required to resolve the identified issues are intended fixes, not regressions. "
+            "For each behavior difference, first map it to a supplied issue's description and suggestion, "
+            "then check the original source, documents, retrieved context and user instructions for explicit contracts. "
+            "For example, if the finding requests guarding a zero divisor with ValueError, changing the zero-input "
+            "outcome from ZeroDivisionError to ValueError is intended. If the finding requests rejecting insufficient "
+            "funds with an exception or error, a ValueError guard is intended when no supplied contract requires "
+            "another convention. Neither change alone makes behavior_preserved false. "
+            "Do not invent required error codes or return conventions absent from the supplied evidence. "
+            "Valid-input calculations, return values, state changes and unrelated exception contracts must remain intact. "
+            "Put ONLY unrelated regressions in unintended_changes. If every behavior change is supported by the "
+            "reported issues and their contracts, set behavior_preserved=true and unintended_changes=[]. "
+            "Before returning, check that unintended_changes does not list a repair already accepted as intended "
+            "in an issue verdict. When a change is genuinely unsupported, explain the specific contract it violates. "
             "For originally invalid syntax, assess preservation of unaffected structure, branches, literals and interfaces rather than calling all restored execution a regression. "
             "If behavior_preserved is false, give specific unintended changes in unintended_changes. "
             "A fixed verdict requires concrete source evidence. This is an AI assessment, never a claim of test execution.",

@@ -29,8 +29,6 @@ class Settings(BaseSettings):
     review_timeout: float = 210
     scanner_timeout: float = 25
     fix_max_attempts: int = 2
-    fix_sandbox_image: str = "code-review-sandbox:local"
-    fix_test_timeout: float = 60
     fix_worker_enabled: bool = True
 
 
